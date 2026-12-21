@@ -1,0 +1,167 @@
+import http from 'node:http'
+import {DatabaseSync,backup} from 'node:sqlite'
+import {readFileSync,mkdirSync} from 'node:fs'
+import {randomBytes,randomUUID,createHash} from 'node:crypto'
+import {fileURLToPath} from 'node:url'
+import {generateRegistrationOptions,generateAuthenticationOptions,verifyRegistrationResponse,verifyAuthenticationResponse} from '@simplewebauthn/server'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+const origin=process.env.BOGDA_ORIGIN||'http://localhost:8787',url=new URL(origin),rpID=url.hostname
+if(origin!==url.origin||!(origin==='http://localhost:8787'||url.protocol==='https:'&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(rpID)))throw Error('Use https://your.domain without trailing slash')
+const dir=process.env.BOGDA_DATA||'data'
+mkdirSync(dir,{recursive:true,mode:0o700})
+const db=new DatabaseSync(dir+'/family.sqlite')
+db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
+CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,family TEXT,name TEXT,role TEXT,cred TEXT UNIQUE,pub BLOB,counter INTEGER,UNIQUE(family,name));
+CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY,family TEXT,role TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,person TEXT REFERENCES people(id) ON DELETE CASCADE,expires INTEGER);
+CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,family TEXT,kind TEXT,title TEXT,day TEXT,who TEXT,ingredients TEXT,done INTEGER,author TEXT,rev INTEGER);
+CREATE TABLE IF NOT EXISTS comments(id TEXT PRIMARY KEY,card TEXT REFERENCES cards(id) ON DELETE CASCADE,author TEXT,body TEXT);`)
+const run=(q,...args)=>db.prepare(q).run(...args),get=(q,...args)=>db.prepare(q).get(...args),all=(q,...args)=>db.prepare(q).all(...args)
+const hash=s=>createHash('sha256').update(s).digest('hex'),token=()=>randomBytes(24).toString('base64url')
+function invite(family,role){
+ const code=token()
+ run('INSERT INTO codes VALUES(?,?,?,?)',hash(code),family,role,Date.now()+900000)
+ return code
+}
+const cmd=process.argv[2]
+if(cmd==='create'){console.log('New family / owner code (15 min):',invite(randomUUID(),'owner'));process.exit()}
+if(cmd==='backup'){const to=dir+'/backup-'+Date.now()+'.sqlite';await backup(db,to);console.log(to);process.exit()}
+if(cmd==='list'){console.table(all('SELECT id,family,name,role FROM people'));process.exit()}
+if(cmd==='recover'){
+ const a=get("SELECT * FROM people WHERE id=? AND role='owner'",process.argv[3]||'')
+ if(!a)throw Error('Owner UUID required')
+ db.exec('BEGIN IMMEDIATE')
+ run('DELETE FROM codes WHERE family=?',a.family)
+ run("UPDATE cards SET who='',rev=rev+1 WHERE who=? AND family=?",a.id,a.family)
+ run('DELETE FROM people WHERE id=?',a.id)
+ const code=invite(a.family,'owner')
+ db.exec('COMMIT');console.log('Replacement owner (15 min):',code);process.exit()
+}
+const check=(x,status=400)=>{if(!x)throw {status}}
+const clean=(x,n,min=1)=>{check(typeof x==='string'&&x.trim().length>=min&&x.length<=n);return x.trim()}
+const challenges=new Map(),rates=new Map(),now=()=>Date.now()
+const cookie=url.protocol==='https:'?'__Host-bogda':'bogda_dev'
+function prune(){
+ for(const m of [challenges,rates])for(const [id,x] of m)if(x.until<=now())m.delete(id)
+ run('DELETE FROM sessions WHERE expires<=?',now());run('DELETE FROM codes WHERE expires<=?',now())
+}
+prune();setInterval(prune,60000).unref()
+function limit(id,n){
+ let r=rates.get(id)
+ if(!r||r.until<=now()){r={until:now()+60000,n:0};rates.set(id,r)}
+ check(++r.n<=n,429)
+}
+function tx(fn){
+ db.exec('BEGIN IMMEDIATE')
+ try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
+}
+async function api(req,res,act,v){
+ const sid=hash(('; '+(req.headers.cookie||'')).split('; '+cookie+'=')[1]?.split(';')[0]||'')
+ function set(s,ttl){res.setHeader('Set-Cookie',cookie+'='+s+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+ttl+(cookie==='bogda_dev'?'':'; Secure'))}
+ if(act==='start'){
+ const id=token(),reg=v.register===true
+ const user=randomUUID(),name=reg?clean(v.name,32):'',code=reg?hash(clean(v.code,64)):''
+ if(reg)check(get('SELECT 1 FROM codes WHERE hash=? AND expires>?',code,now()),403)
+ const options=reg?await generateRegistrationOptions({rpID,rpName:'BOGDA',userID:Buffer.from(user),userName:name+' · '+user.slice(0,6),userDisplayName:name,authenticatorSelection:{residentKey:'required',userVerification:'required'},supportedAlgorithmIDs:[-7,-257]}):await generateAuthenticationOptions({rpID,userVerification:'required'})
+ challenges.set(id,{reg,user,name,code,challenge:options.challenge,until:now()+120000})
+ return {id,options}
+ }
+ if(act==='finish'){
+ const c=challenges.get(v.id);challenges.delete(v.id);check(c&&c.until>now(),403)
+ const o={response:v.answer,expectedOrigin:origin,expectedRPID:rpID,expectedChallenge:c.challenge,requireUserVerification:true}
+ let user=c.user
+ if(c.reg){
+ const r=await verifyRegistrationResponse(o);check(r.verified,403)
+ const k=r.registrationInfo.credential
+ tx(()=>{
+ const inv=get('SELECT * FROM codes WHERE hash=? AND expires>?',c.code,now());check(inv,403)
+ check(!get('SELECT 1 FROM people WHERE family=? AND name=?',inv.family,c.name),409)
+ run('INSERT INTO people VALUES(?,?,?,?,?,?,?)',user,inv.family,c.name,inv.role,k.id,k.publicKey,k.counter)
+ run('DELETE FROM codes WHERE hash=?',c.code)
+ })
+ }else{
+ const a=get('SELECT * FROM people WHERE cred=?',v.answer.id);check(a,403)
+ const r=await verifyAuthenticationResponse({...o,credential:{id:a.cred,publicKey:a.pub,counter:a.counter}})
+ check(r.verified,403);user=a.id
+ check(run('UPDATE people SET counter=? WHERE id=? AND counter=?',r.authenticationInfo.newCounter,user,a.counter).changes,403)
+ }
+ const s=token();run('DELETE FROM sessions WHERE hash=?',sid);run('INSERT INTO sessions VALUES(?,?,?)',hash(s),user,now()+43200000);set(s,43200);return {}
+ }
+ const me=get('SELECT p.* FROM people p JOIN sessions s ON s.person=p.id WHERE s.hash=? AND s.expires>?',sid,now())
+ check(me,401)
+ const f=me.family,owner=me.role==='owner'
+ if(act==='logout'){run('DELETE FROM sessions WHERE hash=?',sid);set('',0);return {}}
+ if(act==='state')return {id:me.id,role:me.role,people:all('SELECT id,name,role FROM people WHERE family=?',f),cards:all('SELECT id,kind,title,day,who,ingredients,done,author,rev FROM cards WHERE family=? ORDER BY rowid DESC',f),comments:all('SELECT card,comments.author,body FROM comments JOIN cards ON cards.id=card WHERE family=? ORDER BY comments.rowid',f)}
+ if(act==='invite'){check(owner,403);check(['member','reader'].includes(v.role));return {code:invite(f,v.role)}}
+ if(act==='remove'){
+ check(owner,403);check(run("DELETE FROM people WHERE id=? AND family=? AND role!='owner'",v.id,f).changes,404)
+ run("UPDATE cards SET who='',rev=rev+1 WHERE who=? AND family=?",v.id,f);return {}
+ }
+ check(me.role!=='reader',403)
+ const items=()=>get('SELECT count(*) n FROM cards WHERE family=?',f).n
+ function add(kind,title,day='',who='',ingredients=''){
+ check(items()<1000,413)
+ run('INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?,1)',randomUUID(),f,kind,title,day,who,ingredients,0,me.id)
+ }
+ if(act==='add'){
+ check(['task','buy','meal'].includes(v.kind))
+ const day=clean(v.day||'',10,v.kind==='meal'?10:0),who=clean(v.who||'',36,0)
+ check(!day||/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day)
+ if(who)check(get('SELECT 1 FROM people WHERE family=? AND id=? AND role<>?',f,who,'reader'))
+ add(v.kind,clean(v.title,160),day,who,v.kind==='meal'?clean(v.ingredients||'',600,0):'');return {}
+ }
+ const card=get('SELECT * FROM cards WHERE id=? AND family=?',v.id,f);check(card,404)
+ check(card.rev===v.rev,409)
+ if(act==='claim'||act==='release'){
+ check(!card.done&&card.kind==='task',409)
+ check(act==='claim'?!card.who:card.who===me.id,409)
+ run('UPDATE cards SET who=?,rev=rev+1 WHERE id=?',act==='claim'?me.id:'',card.id)
+ }else if(act==='toggle')run('UPDATE cards SET done=1-done,rev=rev+1 WHERE id=?',card.id)
+ else if(act==='delete'){check(owner||card.author===me.id,403);run('DELETE FROM cards WHERE id=?',card.id)}
+ else if(act==='comment'){
+ check(get('SELECT count(*) n FROM comments WHERE card=?',card.id).n<30,413)
+ run('INSERT INTO comments VALUES(?,?,?,?)',randomUUID(),card.id,me.id,clean(v.text,280))
+ run('UPDATE cards SET rev=rev+1 WHERE id=?',card.id)
+ }else if(act==='shop'){
+ check(card.kind==='meal')
+ const seen=new Set(all("SELECT title FROM cards WHERE family=? AND kind='buy' AND done=0",f).map(i=>i.title.toLowerCase()))
+ let count=0
+ tx(()=>{for(const t of card.ingredients.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean)){
+ if(!seen.has(t.toLowerCase())){add('buy',clean(t,160));seen.add(t.toLowerCase());count++}
+ }})
+ return {count}
+ }else check(false)
+ return {}
+}
+const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
+const types={js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json',png:'image/png'}
+const assets=new Map(Object.entries(files).map(([key,path])=>[key,{body:readFileSync(path),type:types[path.split('.').pop()]}]))
+http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
+ res.setHeader('Cache-Control','no-store')
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Referrer-Policy','no-referrer')
+ res.setHeader('X-Frame-Options','DENY')
+ try{
+ check(req.headers.host===url.host,403)
+ if(req.method==='GET'){
+ const file=assets.get(req.url);check(file,404)
+ if(['/family','/family.js','/auth.js'].includes(req.url))res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+ res.setHeader('Content-Type',file.type+'; charset=utf-8');res.end(file.body);return
+ }
+ check(req.method==='POST'&&req.url.startsWith('/api/')&&req.headers.origin===origin&&req.headers['content-type']==='application/json',403)
+ const act=req.url.slice(5),ip=cookie==='bogda_dev'?'local':req.headers['x-forwarded-for']||'proxy'
+ limit(ip,300);if(['start','finish'].includes(act))limit('auth:'+ip,36)
+ const parts=[];let len=0
+ for await(const chunk of req){len+=chunk.length;check(len<=65536,413);parts.push(chunk)}
+ const result=await api(req,res,act,JSON.parse(Buffer.concat(parts).toString()))
+ res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
+ }catch(e){res.writeHead([400,401,403,404,409,413,429].includes(e.status)?e.status:400);res.end('{}')}
+}).listen(8787,'127.0.0.1',()=>{
+ console.log('BOGDA 25  '+origin+'/family')
+ if(cmd==='local'&&origin==='http://localhost:8787'&&!get('SELECT 1 FROM people')){
+  tx(()=>{
+   run('DELETE FROM codes')
+   console.log('Owner code / 15 min:',invite(randomUUID(),'owner'))
+  })
+ }
+})

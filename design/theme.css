@@ -1,0 +1,140 @@
+:root{--paper:#faf6fc;--card:#fff;--ink:#241839;--muted:#605572;--line:#e8dfee;--accent:#7233ac;--soft:#efe4fc;--warn:#a12247;--shade:#370d540a;--hot:#ae215c}
+.dark{--paper:#110f23;--card:#211b36;--ink:#faf5ff;--muted:#c6bddb;--line:#413659;--accent:#74ede4;--soft:#382852;--warn:#ffacaf;--hot:#ff8cbc}
+body{background:radial-gradient(ellipse at 90% -20%,#ff458320,transparent 60%) fixed,var(--paper);font-family:"Segoe UI",system-ui,sans-serif;max-width:990px}
+header strong{display:flex;align-items:center;line-height:1.14;gap:10px}
+header strong:before{content:'';background:center/cover url("ICON");width:40px;height:40px;flex:none;border-radius:13px}
+#tools{display:flex;align-items:center}
+main{margin-top:16px}
+.hero{background:linear-gradient(90deg,#211439 0%,#211439f2 22%,#21143999 48%,transparent 67%),right center/cover url("BAY"),#221636;border:1px solid #c084f944;padding:28px;box-shadow:0 10px 32px #4b135322}
+.hero:before,.hero:after{display:none}
+.hero h2,.hero h1{font-size:clamp(28px,4vw,46px);font-weight:900;font-style:italic;line-height:1.08;letter-spacing:-1px;color:#fff}
+.hero p{max-width:52%;text-shadow:0 1px 6px #190a28;font-weight:500}
+.hero small{color:#88fff3;letter-spacing:.08em;font-weight:700;text-transform:uppercase;font-size:.76em}
+.hero button.pill{color:#fff;background:#2e214ee0;border:1px solid #ffffff70}
+.hero progress{margin:0 0 12px;display:block;width:42%;height:7px;accent-color:#6af8e0;border:none;border-radius:6px;overflow:hidden}
+progress::-webkit-progress-bar{background:#ffffff42}
+progress::-webkit-progress-value{background:#74f4db}
+.quick{margin:20px 0 24px}.quick button{font-size:1em;min-height:54px}
+.primary,nav .active{background:linear-gradient(115deg,#722bab,#ad2061);color:white}
+.dark .primary,.dark nav .active{background:linear-gradient(120deg,#ff92ba,#ffca89);color:#20122c}
+nav{width:min(944px,96%);bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 8px 38px #18102a30}
+article,section,details{border:1px solid var(--line)}
+article{border-left:4px solid var(--line)}article.urgent{border-left-color:var(--hot)}
+article .tick{font-size:28px}.grow strong{font-size:1.02em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#toast{background:#372651;color:white}
+dialog{border:1px solid var(--line)}dialog::backdrop{background:#12051ab3}
+button,select,summary{touch-action:manipulation}
+.badge{font-size:.82rem;display:inline-block;background:var(--soft);padding:4px 10px;border-radius:99px;color:var(--ink)}
+#login button{width:100%;margin:6px 0}
+.homeTitle{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.bar h2{margin:12px 0}.bar>*{min-width:0;overflow-wrap:anywhere}
+#tools button{white-space:nowrap}#tools button:first-child{font-size:22px}
+@media(min-width:760px){body:has(#login) main{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:8vh}
+body:has(#login) .hero{grid-row:1/4;margin:0;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(0deg,#1e1136 1%,#1e1136c9 31%,transparent 72%),73% center/cover url("BAY")}
+body:has(#login) .hero p,body:has(#login) .hero small{max-width:100%}body:has(#login) section{margin:0}}
+@media(max-width:759px){.hero{background:linear-gradient(0deg,#201333 1%,#201333f5 36%,#25154388 62%,transparent 85%),right top/auto 240px no-repeat url("BAY"),#201333;padding:112px 18px 18px}
+.hero p,.hero small{max-width:100%}.hero small{text-shadow:0 1px 5px #16092e}.hero progress{width:100%}.hero h2{margin:6px 0}.hero h1{margin-top:6px}
+header strong{font-size:14px;max-width:170px}header strong:before{width:34px;height:34px}
+.quick{margin:12px 0}.quick button{min-height:48px;font-size:15px}
+nav button{font-size:clamp(10px,2.95vw,14px)}.bar h2{font-size:18px}}
+@media(max-width:380px){.hero{background-position:0 0,79% top,0 0}#tools button{padding:6px}.wrap{gap:5px}}
+[hidden]{display:none!important}
+#tools svg{display:block}
+.hero small{display:inline-block;background:#241a42d9;padding:4px 8px;border-radius:8px}
+.hero p{overflow-wrap:anywhere}
+button.tick{display:grid;place-content:center;line-height:1}
+button.tick::first-letter{font-size:1.05em}
+@media(max-width:380px){.hero button{font-size:14px;padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+article button.flat,#tools button{min-width:44px}
+article small{font-weight:500}
+.hero .pill:focus-visible{outline-color:#fff}
+nav[hidden]{display:none!important}
+.preview{background:var(--paper);border-radius:18px;margin:14px 0;padding:6px 14px}
+.preview .row>*{min-width:0}
+@media(max-width:380px){dialog .row{display:block}}
+
+/* BOGDA visual system */
+:root{--paper:#f8f6fb;--card:#fff;--ink:#221c30;--muted:#5e5469;--line:#e4ddeb;--accent:#6230a2;--soft:#eee6f7;--warn:#9a2447;--hot:#a6275e}
+.dark{--paper:#151122;--card:#211b32;--ink:#f8f2fc;--muted:#c6bfd5;--line:#403652;--accent:#81e4d9;--soft:#34294b;--warn:#ffadc1;--hot:#fc87b9}
+body{max-width:1080px}
+header strong:before{width:42px;height:42px;border-radius:14px}
+.wordmark{display:block;font-size:23px;font-weight:850;letter-spacing:.17em;line-height:1.1}
+.wordmark small{font-weight:500;font-size:11px;letter-spacing:.02em;margin-top:4px}
+header #tools button{font-size:15px}
+.hero{background:linear-gradient(90deg,#19152e 0%,#19152eed 26%,#19152edd 42%,#19152e60 62%,#19152e10 100%),center 53%/cover url("BAY"),#211439;border-radius:26px;padding:26px 30px;min-height:235px}
+.hero h2,.hero h1{font-style:normal;font-size:clamp(30px,4vw,44px);font-weight:700;letter-spacing:-1.5px}
+.hero small{background:#241a42ee;color:#a4fff3}
+.hero p{max-width:57%;font-size:16px}
+.hero button.pill{background:#20172ce6}
+.primary,nav .active{background:linear-gradient(125deg,#6232a4,#9d2b72)}
+.dark .primary,.dark nav .active{background:linear-gradient(120deg,#ffa4c8,#ffce9b);color:#26152e}
+.hub,.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 20px}
+.hubcard{display:flex;align-items:center;gap:12px;text-align:left;padding:16px;min-height:85px;box-shadow:0 3px 11px var(--shade);border-radius:20px}
+.hubcard svg{flex:none;color:var(--accent)}
+.hubcard span{min-width:0}
+.hubcard small{margin-top:5px;font-weight:500;overflow-wrap:anywhere}
+.kpi{margin:0;min-height:115px;padding:16px}
+.kpi strong{display:block;font-size:clamp(26px,4vw,38px);line-height:1.3;font-variant-numeric:tabular-nums;color:var(--accent)}
+.kpi small{font-weight:550}
+.weekbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;margin-top:18px}
+.weekbars strong{font-size:15px;display:block}
+.weekbars .track{height:105px;background:var(--soft);display:flex;align-items:flex-end;border-radius:12px;overflow:hidden;margin:5px 0}
+.weekbars .track div{width:100%;background:linear-gradient(0deg,#7a3cb4,#cf5c9b);border-radius:12px 12px 0 0}
+.dark .weekbars .track div{background:linear-gradient(0deg,#79e8de,#c4b3f6)}
+.loadrow{margin-top:16px}
+progress{width:100%;border:0;border-radius:99px;overflow:hidden;height:8px;background:var(--soft);accent-color:var(--accent)}
+progress::-webkit-progress-bar{background:var(--soft)}
+progress::-webkit-progress-value{background:var(--accent)}
+.hero progress::-webkit-progress-bar{background:#ffffff44}.hero progress::-webkit-progress-value{background:#81e4d9}
+.goal h2{margin:0 0 4px}
+.goal progress{margin-top:12px}.goal .wrap{margin-top:14px}
+.advanced{background:var(--paper);margin:12px 0;padding:12px}
+article.blocked{border-left-color:var(--muted);background:var(--paper)}
+.reflection{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
+.devices{margin-top:12px}.devices .bar{padding:10px 0;border-top:1px solid var(--line)}
+.todaylink{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+@media(min-width:800px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.hub{grid-template-columns:repeat(4,minmax(0,1fr))}.hero .pill{margin-top:4px}}
+@media(max-width:759px){
+ .hero{background:linear-gradient(0deg,#19152e 0%,#19152efa 35%,#19152eb0 58%,#19152e18 90%),center top/auto 245px no-repeat url("BAY"),#19152e;padding:100px 18px 18px;min-height:0}
+ .hero p,.hero small{max-width:100%}.hero h2{font-size:32px}.hero h1{font-size:32px}.wordmark{font-size:20px}
+ header strong{max-width:205px} header strong:before{width:36px;height:36px}
+ .hub{gap:8px}.hubcard{padding:11px;gap:8px}.hubcard svg{width:20px;height:20px}.hubcard strong{font-size:15px}.hubcard small{font-size:12px}
+ .kpis{gap:8px}.kpi{min-height:104px;padding:12px}.kpi strong{font-size:27px}
+}
+@media(max-width:360px){.wordmark small{font-size:10px;letter-spacing:0}.wordmark{letter-spacing:.11em}.hero button.pill{font-size:13px}.hubcard{gap:5px;padding:8px}.hubcard small{font-size:11px}}
+.large body{font-size:20px}
+.large nav button{font-size:14px;min-height:66px}
+.large .quick button{min-height:60px;font-size:17px}
+.large article button{min-height:54px}
+.large .hubcard small,.large .hubcard strong{font-size:16px}
+.large .hubcard{min-height:100px}
+.large .hero p{font-size:19px}
+.large input,.large select,.large textarea{font-size:20px}
+@media(max-width:380px){.large nav button{font-size:12px}.large header button{padding:7px}.large .hubcard small{font-size:13px}}
+/* Desktop uses a persistent side rail. Small screens preserve thumb navigation. */
+@media(min-width:1050px){
+ body:has(nav:not([hidden])){max-width:1320px;display:grid;grid-template-columns:190px minmax(0,1fr);grid-template-areas:"head head" "side main";gap:24px;padding:20px 32px 40px;margin:0 auto}
+ body:has(nav:not([hidden])) header{grid-area:head;border-bottom:1px solid var(--line);padding-bottom:16px}
+ body:has(nav:not([hidden])) main{grid-area:main;min-width:0;margin:0}
+ body:has(nav:not([hidden])) nav{grid-area:side;position:sticky;left:auto;top:18px;bottom:auto;transform:none;width:100%;gap:7px;align-self:start;flex-direction:column;align-items:stretch;padding:9px;box-shadow:0 6px 26px var(--shade)}
+ nav button{display:flex;justify-content:flex-start;align-items:center;flex:none;gap:12px;min-height:52px;font-size:16px;padding:0 15px;text-align:left}
+ nav svg{margin:0;flex:none}
+ .hero{min-height:238px}
+ .hubcard{padding:13px}
+}
+.peopleFilter{margin-bottom:12px!important}
+.peopleFilter button{flex:none!important;min-width:52px}
+@media(max-width:759px){
+ .hero{padding:58px 18px 16px;background-size:auto,auto 222px,auto}
+ .hero h2{font-size:30px}
+ .hero button.pill{min-height:42px}
+ .quick button{min-height:46px}
+ .quick{margin:10px 0}
+ .peopleFilter button{padding:7px 12px;min-height:38px}
+ .large .hero{padding-top:75px}
+}
+.importrow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:10px;border-radius:12px}
+.importrow input{flex:none;width:24px;height:24px;min-height:24px;margin:0;accent-color:var(--accent)}
+.importrow span{overflow-wrap:anywhere;color:var(--ink)}.importrow small{margin-top:4px}
