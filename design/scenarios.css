@@ -20,3 +20,11 @@
 
 .zoneEntry{display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin-top:8px}
 :root:not(.dark)[data-style]:not([data-style=""]) :is(.quick .primary,nav .active,.peopleFilter .primary){background:var(--accent);color:white}
+.reliefStats{display:grid;gap:4px;background:var(--soft);padding:16px;border-radius:18px;margin:15px 0}
+.reliefStats strong{font-size:26px;letter-spacing:-.6px}
+dialog label.proposal{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;margin:9px 0}
+.proposal span{min-width:0;overflow-wrap:anywhere}
+.proposal small{display:block;margin-top:5px;font-weight:400}
+dialog .proposal input{width:21px;height:21px;min-height:0;flex:none;accent-color:var(--accent);margin:0}
+dialog .proposal:has(:checked){border-color:var(--accent)}
+dialog button.primary:disabled{opacity:.65;cursor:default}

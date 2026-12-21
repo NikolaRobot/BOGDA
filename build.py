@@ -12,7 +12,7 @@ for lang in ('latin','cyrillic'):
  css=css.replace('@'+lang+'@','data:font/woff2;base64,'+b64((root/('design/fonts/onest-'+lang+'-wght-normal.woff2')).read_bytes()))
 css+=read('design/scenarios.css')
 page=read('src/base.html').replace('</style>',':root{--bay:url("'+('data:image/webp;base64,'+b64((root/'design/sunset.webp').read_bytes()))+'")}\n'+css+'</style>')
-js="const skinLabels="+read("src/labels.json")+",routines="+read("src/routines.json")+";\n"+'\n'.join(read('src/'+p+'.js') for p in ['store','views','actions','planner','life','scenarios','studio','calendar_import','cloud'])
+js="const skinLabels="+read("src/labels.json")+",routines="+read("src/routines.json")+";\n"+'\n'.join(read('src/'+p+'.js') for p in ['store','views','actions','planner','life','scenarios','concierge','studio','calendar_import','cloud'])
 page+= '\n'+js+'\n</script></html>'
 script=page.split('<script>')[1].split('</script>')[0]
 page=page.replace("script-src 'unsafe-inline'", "script-src 'sha256-"+digest(script)+"'; worker-src 'self'; manifest-src 'self'; object-src 'none'")

@@ -157,7 +157,7 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
  }catch(e){res.writeHead([400,401,403,404,409,413,429].includes(e.status)?e.status:400);res.end('{}')}
 }).listen(8787,'127.0.0.1',()=>{
- console.log('BOGDA 25  '+origin+'/family')
+ console.log('BOGDA 26  '+origin+'/family')
  if(cmd==='local'&&origin==='http://localhost:8787'&&!get('SELECT 1 FROM people')){
   tx(()=>{
    run('DELETE FROM codes')

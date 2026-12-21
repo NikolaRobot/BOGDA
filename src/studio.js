@@ -86,7 +86,7 @@ function highlights(a,t,todo,buy,soon,agenda){
  const status=total?'Готово '+done.length+' из '+total:'Пока без задач'
  const tip=todo.filter(i=>i.day<t).length
 
- return '<div class="hero todayhero"><div class="daylabel">'+fmt(t,{weekday:'long',day:'numeric',month:'long'})+'</div><h2>'+mainTitle+'</h2><p id="brief">'+esc(brief)+'</p><div class="wrap">'+tool('styles',skinNames[db.skin]||'Стиль дня',db.skin||'grid','pill')+tool('speak','Слушать','audio','pill')+tool('me','Время для себя','heart','pill')+'</div></div>'+
+ return '<div class="hero todayhero"><div class="daylabel">'+fmt(t,{weekday:'long',day:'numeric',month:'long'})+'</div><h2>'+mainTitle+'</h2><p id="brief">'+esc(brief)+'</p><div class="wrap">'+tool('relief','Разгрузить день','clock','pill')+tool('styles',skinNames[db.skin]||'Стиль дня',db.skin||'grid','pill')+tool('speak','Слушать','audio','pill')+tool('me','Время для себя','heart','pill')+'</div></div>'+
  '<div class="quick">'+tool('capture','Записать','mic','primary')+tool('new:buy','Купить',3)+tool('new:task','Напомнить','bell')+tool('delegate',wording('Делегировать'),'send')+'</div>'+
  '<aside class="daySide"><section class="overview"><div class="bar"><h2>Моя неделя</h2>'+tool('mode:week','К расписанию','next','flat',true)+'</div>'+weekStrip(t,[...agenda,...a.filter(x=>x.kind==='stock')],t)+
  '<button class="meter" data-act="page:6"><span class="ring" style="--percent:'+percent+'%"><b>'+percent+'%</b></span><span><strong>'+status+'</strong><small>'+(minutes?'Осталось по плану '+durationText(minutes):'Посмотреть итоги недели')+'</small></span>'+symbol('next',16)+'</button></section>'+
@@ -139,6 +139,8 @@ function trialStart(){
  task('Купить билеты',1,'10:00','family','Я',20,{after:route.id,project:goal.id}),
  task('Собрать вещи',3,'','family','',30,{project:goal.id}),
  task('Оплатить интернет',2,'','money','Я',10,{repeat:'month'}),
+ task('Разобрать полку',0,'','home','Я',25),
+ ...[-21,-14,-7].map(n=>({id:uuid(),title:'Овсяные хлопья',kind:'buy',done:true,completed:plus(t,n)})),
  completed('Проверить список покупок',0),completed('Отправить письмо',0),completed('Купить корм',-1),completed('Полить растения',-3),completed('Заменить лампу',-4),
  {id:uuid(),kind:'kid',title:'Занятие по плаванию',child:'Саша',category:'Кружки',day:plus(t,1),time:'15:30'},
  ...['Йогурт','Яблоки','Хлеб','Сыр'].map(title=>({id:uuid(),kind:'buy',title})),

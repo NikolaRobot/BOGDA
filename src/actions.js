@@ -142,6 +142,7 @@ function act(action){
  const [a,id]=action.split(':'),x=db?.items.find(i=>i.id===id)
  if(trial&&['cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
+ case 'relief':return concierge()
  case 'clusters':return clusterReport()
  case 'clusterAdd':return edit('task',{cluster:clusterNames[+id]})
  case 'styles':return chooseSkin()
