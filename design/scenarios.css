@@ -28,3 +28,5 @@ dialog label.proposal{display:flex;align-items:center;gap:12px;border:1px solid 
 dialog .proposal input{width:21px;height:21px;min-height:0;flex:none;accent-color:var(--accent);margin:0}
 dialog .proposal:has(:checked){border-color:var(--accent)}
 dialog button.primary:disabled{opacity:.65;cursor:default}
+dialog .handoffList label[hidden]{display:none}
+.handoffList{max-height:42vh;overflow:auto;padding:0 4px}

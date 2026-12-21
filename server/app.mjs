@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,family TEXT,name TEXT,role
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY,family TEXT,role TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,person TEXT REFERENCES people(id) ON DELETE CASCADE,expires INTEGER);
 CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,family TEXT,kind TEXT,title TEXT,day TEXT,who TEXT,ingredients TEXT,done INTEGER,author TEXT,rev INTEGER);
+CREATE TABLE IF NOT EXISTS batches(batch TEXT,card TEXT PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS comments(id TEXT PRIMARY KEY,card TEXT REFERENCES cards(id) ON DELETE CASCADE,author TEXT,body TEXT);`)
 const run=(q,...args)=>db.prepare(q).run(...args),get=(q,...args)=>db.prepare(q).get(...args),all=(q,...args)=>db.prepare(q).all(...args)
 const hash=s=>createHash('sha256').update(s).digest('hex'),token=()=>randomBytes(24).toString('base64url')
@@ -92,6 +93,21 @@ async function api(req,res,act,v){
  const f=me.family,owner=me.role==='owner'
  if(act==='logout'){run('DELETE FROM sessions WHERE hash=?',sid);set('',0);return {}}
  if(act==='state')return {id:me.id,role:me.role,people:all('SELECT id,name,role FROM people WHERE family=?',f),cards:all('SELECT id,kind,title,day,who,ingredients,done,author,rev FROM cards WHERE family=? ORDER BY rowid DESC',f),comments:all('SELECT card,comments.author,body FROM comments JOIN cards ON cards.id=card WHERE family=? ORDER BY comments.rowid',f)}
+ if(act==='roster')return {id:me.id,role:me.role,people:all('SELECT id,name FROM people WHERE family=? AND role<>?',f,'reader')}
+ if(act==='batch'||act==='withdraw'){
+  check(v.actor===me.id,409)
+  check(me.role!=='reader',403)
+ }
+ if(act==='withdraw'){
+  return tx(()=>{
+   const rows=all('SELECT cards.id,rev FROM cards JOIN batches ON batches.card=cards.id WHERE batch=? AND family=? AND author=?',clean(v.batch,36),f,me.id)
+   check(rows.length,404)
+   const untouched=rows.filter(row=>row.rev===1)
+   for(const row of untouched)run('DELETE FROM cards WHERE id=?',row.id)
+   run('DELETE FROM batches WHERE batch=? AND card IN (SELECT id FROM cards WHERE family=? AND author=?)',v.batch,f,me.id)
+   return {removed:untouched.length,kept:rows.length-untouched.length}
+  })
+ }
  if(act==='invite'){check(owner,403);check(['member','reader'].includes(v.role));return {code:invite(f,v.role)}}
  if(act==='remove'){
  check(owner,403);check(run("DELETE FROM people WHERE id=? AND family=? AND role!='owner'",v.id,f).changes,404)
@@ -101,19 +117,50 @@ async function api(req,res,act,v){
  const items=()=>get('SELECT count(*) n FROM cards WHERE family=?',f).n
  function add(kind,title,day='',who='',ingredients=''){
  check(items()<1000,413)
- run('INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?,1)',randomUUID(),f,kind,title,day,who,ingredients,0,me.id)
+ const id=randomUUID()
+ run('INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?,1)',id,f,kind,title,day,who,ingredients,0,me.id)
+ return id
+ }
+ const validDay=day=>/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day
+ if(act==='batch'){
+  check(Array.isArray(v.rows)&&v.rows.length>0&&v.rows.length<=50)
+  const who=clean(v.who||'',36,0),batch=randomUUID()
+  return tx(()=>{
+   if(who)check(get("SELECT 1 FROM people WHERE family=? AND id=? AND role!='reader'",f,who),409)
+   if(v.menu){
+    const {from,to,cards}=v.menu
+    check(typeof from==='string'&&typeof to==='string'&&validDay(from)&&validDay(to)&&Array.isArray(cards))
+    const meals=all("SELECT id,rev FROM cards WHERE family=? AND kind='meal' AND done=0 AND day BETWEEN ? AND ? ORDER BY rowid DESC",f,from,to)
+    check(JSON.stringify(meals.map(c=>[c.id,c.rev]))===JSON.stringify(cards),409)
+   }
+   const norm=x=>x.trim().toLowerCase().replace(/\s+/g,' ')
+   const key=x=>JSON.stringify([x.kind,x.day,norm(x.title)])
+   const seen=new Set(all("SELECT kind,day,title FROM cards WHERE family=? AND done=0",f).map(key))
+   let count=0
+   for(const row of v.rows){
+    check(row&&['buy','task'].includes(row.kind))
+    const title=clean(row.title,160),day=clean(row.day||'',10,0)
+    check(!day||row.kind==='task'&&validDay(day))
+    const k=key({kind:row.kind,title,day})
+    if(seen.has(k))continue
+    const id=add(row.kind,title,day,who)
+    run('INSERT INTO batches VALUES(?,?)',batch,id)
+    seen.add(k);count++
+   }
+   return {count,skipped:v.rows.length-count,batch:count?batch:null}
+  })
  }
  if(act==='add'){
  check(['task','buy','meal'].includes(v.kind))
  const day=clean(v.day||'',10,v.kind==='meal'?10:0),who=clean(v.who||'',36,0)
- check(!day||/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day)
+ check(!day||validDay(day))
  if(who)check(get('SELECT 1 FROM people WHERE family=? AND id=? AND role<>?',f,who,'reader'))
  add(v.kind,clean(v.title,160),day,who,v.kind==='meal'?clean(v.ingredients||'',600,0):'');return {}
  }
  const card=get('SELECT * FROM cards WHERE id=? AND family=?',v.id,f);check(card,404)
  check(card.rev===v.rev,409)
  if(act==='claim'||act==='release'){
- check(!card.done&&card.kind==='task',409)
+ check(!card.done&&['task','buy'].includes(card.kind),409)
  check(act==='claim'?!card.who:card.who===me.id,409)
  run('UPDATE cards SET who=?,rev=rev+1 WHERE id=?',act==='claim'?me.id:'',card.id)
  }else if(act==='toggle')run('UPDATE cards SET done=1-done,rev=rev+1 WHERE id=?',card.id)
@@ -133,9 +180,14 @@ async function api(req,res,act,v){
  }else check(false)
  return {}
 }
-const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
+const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/weekly.js':'weekly.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
 const types={js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json',png:'image/png'}
 const assets=new Map(Object.entries(files).map(([key,path])=>[key,{body:readFileSync(path),type:types[path.split('.').pop()]}]))
+// Only the bundled family server enables direct transfer from the same origin.
+for(const route of ['/','/index.html']){
+ const page=assets.get(route)
+ page.body=Buffer.from(page.body.toString().replace('<title>','<meta name="bogda-family" content="1"><title>').replace('connect-src https:',"connect-src 'self' https:"))
+}
 http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -157,7 +209,7 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
  }catch(e){res.writeHead([400,401,403,404,409,413,429].includes(e.status)?e.status:400);res.end('{}')}
 }).listen(8787,'127.0.0.1',()=>{
- console.log('BOGDA 26  '+origin+'/family')
+ console.log('BOGDA 27  '+origin+'/family')
  if(cmd==='local'&&origin==='http://localhost:8787'&&!get('SELECT 1 FROM people')){
   tx(()=>{
    run('DELETE FROM codes')

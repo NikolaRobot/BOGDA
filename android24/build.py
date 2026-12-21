@@ -16,5 +16,5 @@ with __import__('tempfile').TemporaryDirectory() as temp:
  call('java','-m','jdk.compiler/com.sun.tools.javac.Main','-encoding','UTF-8','-source','8','-target','8','-bootclasspath',jar,'-d',t,'Home.java')
  call('java','-cp',bt/'lib/d8.jar','com.android.tools.r8.D8','--release','--min-api','26','--lib',jar,'--output',t,*sorted(t.rglob('*.class')))
  with zipfile.ZipFile(t/'base.apk','a') as z:z.write(t/'classes.dex','classes.dex')
- call(tool('zipalign'),'-f','4',t/'base.apk',out/'BOGDA-26-unsigned.apk')
- call(tool('aapt2'),'dump','badging',out/'BOGDA-26-unsigned.apk')
+ call(tool('zipalign'),'-f','4',t/'base.apk',out/'BOGDA-27-unsigned.apk')
+ call(tool('aapt2'),'dump','badging',out/'BOGDA-27-unsigned.apk')

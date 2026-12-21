@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-lv5eBRNxpJYwseqqx3Gqp95L/Mn994ozIrP69Piu2Yo='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-oi89PIJ9KIxI2JVQIWt9JAzuRN5Dhir8ZIVCHRMFss0='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#211439"><link rel="apple-touch-icon" href="./icon-192.png"><title>BOGDA — Семья в своём ритме</title>
 <style>
 *{box-sizing:border-box}
@@ -382,6 +382,8 @@ dialog label.proposal{display:flex;align-items:center;gap:12px;border:1px solid 
 dialog .proposal input{width:21px;height:21px;min-height:0;flex:none;accent-color:var(--accent);margin:0}
 dialog .proposal:has(:checked){border-color:var(--accent)}
 dialog button.primary:disabled{opacity:.65;cursor:default}
+dialog .handoffList label[hidden]{display:none}
+.handoffList{max-height:42vh;overflow:auto;padding:0 4px}
 </style>
 </head><body><header><strong><span class="wordmark">BOGDA<small>Семья в своём ритме</small></span></strong><div id="tools"></div></header>
 <div id="demoBar" hidden>Деморежим · изменения временные <button data-act="lock">Выйти</button></div><main></main><nav hidden aria-label="Разделы"></nav><dialog aria-modal="true"></dialog><div id="toast" role="status" hidden></div>
@@ -873,12 +875,12 @@ function render(){
  case 0:h+=highlights(a,t,todo,buy,soon,agenda);break
  case 1:{const tasks=agenda.filter(x=>x.kind!=='kid'&&(!goalFilter||x.project===goalFilter))
  h+=(goalFilter?'<div class="bar"><strong>'+esc(projectName(goalFilter))+'</strong>'+btn('goalclear','Все дела','pill')+'</div>':'')+
- head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('page:7','Цели и сценарии','pill')+select('areaFilter','Сфера жизни',Object.assign({'all':'Все сферы'},Object.fromEntries(Object.entries(areas).filter(([key])=>key))),areaFilter||'all')+'<input aria-label="Поиск" id="search" type="search" placeholder="Найти по названию, заметке или имени" value="'+esc(query)+'"><div id="results"></div>'
+ head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('handoff:task','Для семьи','pill')+btn('page:7','Цели и сценарии','pill')+select('areaFilter','Сфера жизни',Object.assign({'all':'Все сферы'},Object.fromEntries(Object.entries(areas).filter(([key])=>key))),areaFilter||'all')+'<input aria-label="Поиск" id="search" type="search" placeholder="Найти по названию, заметке или имени" value="'+esc(query)+'"><div id="results"></div>'
  main.innerHTML=h
  function results(){const f=tasks.filter(x=>(!areaFilter||areaFilter==='all'||(x.area||'')===areaFilter)&&[x.title,x.owner,x.note,x.cluster,zoneName(x),projectName(x.project)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#results').innerHTML=list(f.filter(x=>!x.done&&!blocked(x)),'Нет готовых дел')+fold(f.filter(blocked),'Ожидают предыдущий шаг')+fold(f.filter(x=>x.done),'Завершено')}
  $('[name=areaFilter]').onchange=e=>{areaFilter=e.target.value||'all';results()};$('#search').oninput=e=>{query=e.target.value;results()};results();return}
  case 2:h+=planView([...agenda,...stock]);break
- case 3:h+=head('Список','new:buy','+ Купить')+'<form id="groceries" class="row"><input maxlength="200" required aria-label="Новый продукт" placeholder="Добавить продукт…" autocomplete="off"><button class="primary">Добавить</button></form><div class="wrap">'+btn('batch','Добавить списком','pill')+btn('share:shopping','Поделиться')+'</div>'+list(buy.filter(x=>!x.done),'Список покупок пуст')+fold(buy.filter(x=>x.done),'Куплено')+head('Запасы','new:stock','+ Продукт')+'<p class="sub">Нажмите на купленное, чтобы перенести в запасы. Минус убирает использованный продукт.</p>'+list(stock)+recipes(stock);break
+ case 3:h+=head('Список','new:buy','+ Купить')+'<form id="groceries" class="row"><input maxlength="200" required aria-label="Новый продукт" placeholder="Добавить продукт…" autocomplete="off"><button class="primary">Добавить</button></form><div class="wrap">'+btn('batch','Добавить списком','pill')+btn('handoff:buy','Для семьи','pill')+btn('share:shopping','Поделиться')+'</div>'+list(buy.filter(x=>!x.done),'Список покупок пуст')+fold(buy.filter(x=>x.done),'Куплено')+head('Запасы','new:stock','+ Продукт')+'<p class="sub">Нажмите на купленное, чтобы перенести в запасы. Минус убирает использованный продукт.</p>'+list(stock)+recipes(stock);break
  case 4:h+=head('По детям','new:kid','+ Запись')
  if(!kids.length)h+='<section>Сохраните расписание, размеры или идею подарка. Записи с датой попадут в календарь.</section>'
  for(const child of new Set(kids.map(x=>x.child)))h+='<h2>'+esc(child)+'</h2>'+list(kids.filter(x=>x.child===child));break
@@ -1048,6 +1050,7 @@ function act(action){
  const [a,id]=action.split(':'),x=db?.items.find(i=>i.id===id)
  if(trial&&['cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
+ case 'handoff':return handoff(id)
  case 'relief':return concierge()
  case 'clusters':return clusterReport()
  case 'clusterAdd':return edit('task',{cluster:clusterNames[+id]})
@@ -1641,6 +1644,68 @@ function concierge(){
  }
  form.onchange=e=>e.target===budget?preview():update()
  preview()
+}
+
+// The only fields crossing the diary boundary are those in the preview.
+async function boardRequest(action,payload){
+ let response
+ try{
+  response=await fetch('/api/'+action,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)})
+ }catch{fail('Связь прервана. Проверьте доску перед повторной попыткой.')}
+ if(response.status===401&&action==='roster')return null
+ if(!response.ok)fail(({401:'Войдите в раздел «Вместе» и повторите.',403:'Недостаточно прав.',409:'Изменился аккаунт или состав семьи. Откройте выбор заново.',413:'На доске нет места.'})[response.status]||'Не удалось выполнить действие. Проверьте доску.')
+ return response.json()
+}
+
+async function handoff(kind){
+ const direct=!trial&&!!document.querySelector('meta[name=bogda-family]')
+ const items=sorted(db.items.filter(x=>!x.done&&x.kind===kind&&matchesPerson(x)))
+ const rows=items.map(x=>({kind,title:(x.title+(kind==='buy'&&x.qty?' — '+x.qty:'')).trim().replace(/\s+/g,' '),day:kind==='task'?x.day:''}))
+ const label=kind==='task'?'Дела':'Покупки'
+ if(!rows.length)return dialog(label+' для семьи','<p>В этом списке нет открытых записей.</p>')
+ const roster=direct?await boardRequest('roster',{}):null
+ if(direct&&!roster)return dialog('Вход в семью','<p>Войдите на доску «Вместе» в этом браузере, затем вернитесь в личный план. Ничего ещё не передано.</p><a class="pill" href="/family" target="_blank" rel="noopener">Открыть «Вместе» в новой вкладке</a>')
+ const actor=roster?.id
+ if(roster?.role==='reader')fail('Читатель может только просматривать доску.')
+ const account=roster?.people.find(p=>p.id===actor)
+ if(direct&&!account)fail('Обновите страницу и войдите в семью заново.')
+ const header=direct?'<p>Вы вошли как <b>'+esc(account.name)+'</b>. Копии увидят все участники доски «Вместе».</p>'+
+  select('who','Исполнитель на доске',Object.fromEntries([['','Все'],...roster.people.map(p=>[p.id,p.name])]),''):
+  '<p>Выберите строки для копирования. Затем на доске «Вместе» откройте «'+(kind==='buy'?'Купить':'Дела')+'» → «Вставить список».</p>'
+ dialog(label+' для семьи',header+'<small>Только показанные строки. Заметки, время, повторы и связи останутся в личном плане. До 50 строк за раз.</small>'+
+  '<input type="search" id="pickSearch" aria-label="Отбор записей" placeholder="Найти в списке">'+
+  '<div class="handoffList">'+rows.map((r,i)=>'<label class="proposal"><input name="pick'+i+'" type="checkbox" '+(r.title.length>160?'disabled':'')+'><span>'+esc(r.title)+
+  '<small>'+esc(r.day?fmt(r.day):'Покупка')+(r.title.length>160?' · сократите до 160 символов':'')+'</small></span></label>').join('')+'</div>',
+  direct?'Добавить на доску':'Подготовить текст',async v=>{
+   const picked=rows.filter((_,i)=>v['pick'+i])
+   if(!picked.length||picked.length>50)fail('Отметьте от 1 до 50 строк.')
+   if(!direct){
+    const body=picked.map(x=>(x.day?x.day+' | ':'')+x.title).join('\n')
+    return dialog('Список для семьи','<label>Для раздела «'+(kind==='buy'?'Купить':'Дела')+'»<textarea id="shareText" rows="7" readonly>'+esc(body)+'</textarea></label>'+btn('sharecopy','Копировать','primary')+'<p>Вставьте текст в «Вставить список» на семейной доске. Изменения сохраняются только после подтверждения на доске.</p>')
+   }
+   const result=await boardRequest('batch',{actor,who:v.who,rows:picked})
+   dialog('Доска «Вместе»','<p>Добавлено · '+result.count+'<br>Пропущено совпадений · '+result.skipped+'</p><p>Личные записи остались без изменений. Отметки о выполнении ведутся отдельно.</p>'+
+    (result.batch?'<small>До закрытия окна можно убрать добавленные записи, которых ещё никто не касался.</small>':'')+btn('family','Открыть доску','pill'),
+    result.batch?'Отменить добавление':null,async()=>{
+     const r=await boardRequest('withdraw',{actor,batch:result.batch})
+     modal.close();toast('Удалено · '+r.removed+'   Сохранено с изменениями · '+r.kept)
+    })
+  })
+ const boxes=[...modal.querySelectorAll('.proposal')]
+ $('#pickSearch').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()}
+ $('#pickSearch').oninput=e=>{
+  const term=e.target.value.trim().toLowerCase()
+  boxes.forEach((el,i)=>{el.hidden=!el.querySelector('input').checked&&!rows[i].title.toLowerCase().includes(term)})
+ }
+ const submit=modal.querySelector('form button.primary'),caption=submit.textContent
+ function updateSelection(){
+  const n=modal.querySelectorAll('input:checked').length
+  submit.disabled=!n||n>50
+  submit.textContent=caption+' · '+n
+ }
+ modal.querySelector('form').onchange=updateSelection
+ updateSelection()
 }
 
 // Shared navigation, today and week views. No requests or remote fonts.
