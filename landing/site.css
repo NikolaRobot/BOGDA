@@ -53,3 +53,12 @@ h1{font-size:clamp(42px,11vw,72px);margin:18px 0}.intro{padding:0 5px}.intro p{m
 label{gap:10px}.columns{grid-template-columns:1fr}section:not(.hero){padding:46px 18px}.cap{letter-spacing:.07em}
 }
 @media(max-width:370px){header{flex-wrap:wrap;gap:10px}.dark{padding:11px 8px}.button:not(.dark){padding:14px}label{flex-wrap:wrap}.sheet{padding:14px}}
+#levels{display:flex;gap:10px;flex-wrap:wrap}
+#levels button{font:inherit;font-weight:550;padding:12px 17px;cursor:pointer;text-align:left;background:white;border:1px solid #cfcad6;color:#251d35;border-radius:16px}
+#levels [aria-pressed=true]{background:#382650;color:white;border-color:#382650}
+#levels button:hover{border-color:#382650}
+#sandbox{background:#e1f1eb;border-radius:28px}
+#sandbox #lesson{font-size:20px;margin:28px 0;min-height:3.2em}
+#sandbox .button{margin-top:10px}
+#open-family{display:inline-block;margin:8px 0;padding:10px 0}
+#open-family[hidden]{display:none}

@@ -22,3 +22,17 @@
 @media(max-width:410px){#batchPanel{padding:14px}.limits{gap:2px}}
 
 #batchPanel [hidden]{display:none!important}
+#nav button{flex:1 1 76px}
+#nav button:focus-visible,#channels :focus-visible{outline:3px solid #378dad;outline-offset:3px}
+#channels h3,#channels p{margin:8px 0}
+.channelPreview{padding:14px 18px;border-radius:16px;background:#9355cf14;margin:16px 0}
+#previewText,.pairCommand{white-space:pre-wrap;font-weight:600;margin:12px 0;user-select:all}
+#channelList article{padding:16px;border:1px solid #8885}
+#channelList .row>*{flex:0 1 auto}
+#channelList a{text-decoration:underline;text-underline-offset:3px;display:inline-block;padding:12px 0}
+.channelActions{display:flex;gap:8px;flex-wrap:wrap}
+.channelState{font-size:14px;padding:5px 12px;border-radius:20px;background:#9992}
+.channelState.active{background:#26956a30}
+.pairCommand{padding:12px;background:#9355cf14;border-radius:12px;display:block;font-size:17px}
+#channelNotice:empty{display:none}
+@media(max-width:450px){#channels{padding:14px}#channelList article{padding:12px}.channelActions button{width:100%}}

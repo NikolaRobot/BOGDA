@@ -91,6 +91,7 @@ function highlights(a,t,todo,buy,soon,agenda){
  '<aside class="daySide"><section class="overview"><div class="bar"><h2>Моя неделя</h2>'+tool('mode:week','К расписанию','next','flat',true)+'</div>'+weekStrip(t,[...agenda,...a.filter(x=>x.kind==='stock')],t)+
  '<button class="meter" data-act="page:6"><span class="ring" style="--percent:'+percent+'%"><b>'+percent+'%</b></span><span><strong>'+status+'</strong><small>'+(minutes?'Осталось по плану '+durationText(minutes):'Посмотреть итоги недели')+'</small></span>'+symbol('next',16)+'</button></section>'+
  '<section class="attention"><h2>На заметку</h2>'+
+ shortcut('guide','goals',trial?'Песочница':'Подсказки',trial?'Четыре уровня':'По текущему плану')+
  shortcut('page:3',3,'Покупки',n?countWord(n,'позиция','позиции','позиций'):'Список пуст')+
  shortcut('notice:soon','clock','Ближайшие даты',soon.length?countWord(soon.length,'запись','записи','записей'):'Без срочных дат')+
  shortcut('notice:tomorrow',2,'Завтра',numTasks(tomorrow.length))+
@@ -128,26 +129,31 @@ function finder(){
  input.oninput();input.focus()
 }
 function trialStart(){
- if(saved||db||localStorage.getItem(slot))return fail('Откройте текущий ежедневник')
+ if(db)return fail('Откройте текущий ежедневник')
  const t=today(),goal={id:uuid(),title:'Поездка на выходные',note:'Планируем маршрут вместе',day:plus(t,4)}
  const task=(title,offset,time,area,owner,minutes,extra={})=>({id:uuid(),kind:'task',title,day:plus(t,offset),time,area,owner,minutes,...extra})
  const completed=(title,n)=>task(title,n,'','home','Я',15,{done:true,completed:plus(t,n)})
  const route=task('Согласовать маршрут',0,'12:30','family','Алексей',20,{project:goal.id,priority:true})
+ const tickets=task('Купить билеты',1,'10:00','family','Я',20,{after:route.id,project:goal.id})
+ const meeting=task('Встреча с тренером',1,'15:40','family','Я',30,{kind:'event'})
+ const lesson={id:uuid(),kind:'kid',title:'Занятие по плаванию',child:'Саша',category:'Кружки',day:plus(t,1),time:'15:30'}
+ const groceries=['Йогурт','Яблоки','Хлеб','Сыр'].map(title=>({id:uuid(),kind:'buy',title}))
  trial=true
  db={theme:false,people:['Я','Алексей','Лена'],projects:[goal],items:[
  route,task('Забрать заказ',0,'16:15','home','Лена',15),task('Прогулка в парке',0,'18:00','self','Я',45,{kind:'event'}),
- task('Купить билеты',1,'10:00','family','Я',20,{after:route.id,project:goal.id}),
- task('Встреча с тренером',1,'15:40','family','Я',30,{kind:'event'}),
+ tickets,
+ meeting,
  task('Собрать вещи',3,'','family','',30,{project:goal.id}),
  task('Оплатить интернет',2,'','money','Я',10,{repeat:'month'}),
  task('Разобрать полку',0,'','home','Я',25),
  ...[-21,-14,-7].map(n=>({id:uuid(),title:'Овсяные хлопья',kind:'buy',done:true,completed:plus(t,n)})),
  completed('Проверить список покупок',0),completed('Отправить письмо',0),completed('Купить корм',-1),completed('Полить растения',-3),completed('Заменить лампу',-4),
- {id:uuid(),kind:'kid',title:'Занятие по плаванию',child:'Саша',category:'Кружки',day:plus(t,1),time:'15:30'},
- ...['Йогурт','Яблоки','Хлеб','Сыр'].map(title=>({id:uuid(),kind:'buy',title})),
+ lesson,
+ ...groceries,
  {id:uuid(),kind:'stock',title:'Молоко',day:plus(t,2),qty:'1 л'},
  {id:uuid(),kind:'stock',title:'Яйца',day:plus(t,7),qty:'6 шт.'}
  ]}
+ initSandbox(route,tickets,lesson,meeting,groceries[0])
  render()
 }
 document.addEventListener('keydown',e=>{

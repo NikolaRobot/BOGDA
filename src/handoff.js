@@ -33,6 +33,7 @@ async function handoff(kind){
    const picked=rows.filter((_,i)=>v['pick'+i])
    if(!picked.length||picked.length>50)fail('Отметьте от 1 до 50 строк.')
    if(!direct){
+    if(trial&&kind==='buy'){sandbox.preview=true;drawSandbox()}
     const body=picked.map(x=>(x.day?x.day+' | ':'')+x.title).join('\n')
     return dialog('Список для семьи','<label>Для раздела «'+(kind==='buy'?'Купить':'Дела')+'»<textarea id="shareText" rows="7" readonly>'+esc(body)+'</textarea></label>'+btn('sharecopy','Копировать','primary')+'<p>Вставьте текст в «Вставить список» на семейной доске. Изменения сохраняются только после подтверждения на доске.</p>')
    }

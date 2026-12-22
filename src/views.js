@@ -28,7 +28,7 @@ function render(){
  document.documentElement.dataset.style=db.skin||''
  navigation()
  main.className=view===0?'todayGrid':'page'+view
- $('#demoBar').hidden=!trial
+ drawSandbox()
  const t=today(),a=db.items.filter(x=>!person||!x.owner||x.owner===person)
  const agenda=a.filter(x=>['task','event'].includes(x.kind)||x.kind==='kid'&&x.day)
  const todo=agenda.filter(x=>!x.done&&x.day<=t&&x.kind!=='kid'&&!blocked(x)).sort(focusOrder)

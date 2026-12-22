@@ -8,12 +8,13 @@
 <meta name="description" content="Планируйте неделю, делите домашние дела и собирайте покупки. Попробуйте семейный ежедневник BOGDA без регистрации.">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="site.css">
+<script defer src="config.js"></script>
 <script defer src="site.js"></script>
 </head>
 <body>
 <a href="#home" class="skip">К содержанию</a>
 <header><a class="brand" href="./"><img alt="" src="icon.svg" width="38" height="38">BOGDA</a>
-<nav aria-label="Разделы"><a href="#day">Как это работает</a><a href="#install">Установка</a><a href="#privacy">Ваши данные</a></nav>
+<nav aria-label="Разделы"><a href="#sandbox">Песочница</a><a href="#install">Установка</a><a href="#privacy">Ваши данные</a></nav>
 <a class="button dark" href="app/index.html">Открыть ежедневник</a></header>
 <main id="home">
 <section class="hero">
@@ -38,12 +39,21 @@
 <article><b>02</b><h3>Найдите пересечения</h3><p>Откройте неделю и проверьте, какие дела совпадают по времени. Перенесите встречу или смените ответственного.</p></article>
 <article><b>03</b><h3>Разделите заботы</h3><p>Настройте повторяющиеся дела и чередуйте дежурства. На общей доске каждый увидит свою часть плана.</p></article>
 </div></section>
+<section id="sandbox"><h2>Четыре шага в песочнице</h2>
+<div id="levels" role="group" aria-label="Задания для знакомства"></div>
+<p id="lesson" aria-live="polite"></p>
+<a class="button dark" href="app/index.html#demo">Открыть песочницу</a>
+<p>Нажмите «Песочница» в ежедневнике и выберите любой уровень. Примеры исчезнут при выходе.</p>
+</section>
 <section id="install"><h2>Как начать</h2>
 <details open><summary>На телефоне или компьютере</summary><p>Откройте <a href="app/index.html">ежедневник</a> и нажмите «Установка и работа без сети». На iPhone откройте сайт в Safari и выберите «Поделиться», затем «На экран Домой». Перед поездкой проверьте автономный режим.</p></details>
 <details><summary>Отдельный файл для компьютера</summary><p><a href="BOGDA.html" download="BOGDA.html">Скачать BOGDA.html</a> и открыть в Chrome или Edge. Это автономная версия. Сделайте резервную копию перед переносом файла. Программа для Windows x64 проходит закрытое тестирование.</p></details>
-<details><summary>Общая доска для семьи</summary><p>На экране входа выберите «Вместе» и введите HTTPS-адрес сервера из приглашения. Для совместной работы нужен отдельный <a href="https://github.com/NikolaRobot/BOGDA/blob/main/RELEASE.md">семейный сервер</a>. В демо подключение отключено.</p></details>
+<details><summary>Общая доска, Telegram и MAX</summary>
+<a id="open-family" hidden>Перейти на семейную доску</a>
+<p id="no-board">На экране входа выберите «Вместе» и введите HTTPS-адрес сервера из приглашения. Для совместной работы нужен отдельный <a href="https://github.com/NikolaRobot/BOGDA/blob/main/RELEASE.md">семейный сервер</a>. В демо подключение отключено.</p>
+<p>После входа на доску откройте «Связи». Если бот настроен, получите код на пять минут. Отправьте команду с кодом в личный чат бота. По команде /plan придёт количество ваших и общих дел и покупок. Для отключения отправьте /stop.</p></details>
 </section>
 <section id="privacy"><h2>Где хранятся записи</h2><p>Личный ежедневник хранится в зашифрованном виде в выбранном браузере на этом устройстве. Сохраните пароль и сделайте резервную копию через «Ещё». Очистка данных браузера может удалить записи. Автоматического переноса между устройствами нет.</p>
 <p>На общей доске другие участники видят опубликованные вами данные. Перед отправкой проверьте содержимое. Для знакомства используйте вымышленные имена и примеры.</p></section>
-</main><footer>BOGDA · 29 RC1 <a href="https://github.com/NikolaRobot/BOGDA">Исходный код</a></footer>
+</main><footer>BOGDA · 30 RC2 <a href="https://github.com/NikolaRobot/BOGDA">Исходный код</a></footer>
 </body></html>

@@ -1,0 +1,55 @@
+name: bogda
+services:
+  family:
+    build:
+      context: .
+      target: family
+      args:
+        FAMILY_HOST: ${FAMILY_HOST:?Set FAMILY_HOST}
+    restart: unless-stopped
+    environment:
+      BOGDA_LISTEN: 0.0.0.0
+      BOGDA_ORIGIN: https://${FAMILY_HOST:?Set FAMILY_HOST}
+      BOGDA_DATA: /var/lib/bogda
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_BOT_URL: ${TELEGRAM_BOT_URL:-}
+      MAX_BOT_TOKEN: ${MAX_BOT_TOKEN:-}
+      MAX_WEBHOOK_SECRET: ${MAX_WEBHOOK_SECRET:-}
+      MAX_BOT_URL: ${MAX_BOT_URL:-}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - records:/var/lib/bogda
+    healthcheck:
+      test: ["CMD", "node", "probe.cjs"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+  edge:
+    build:
+      context: .
+      target: edge
+      args:
+        FAMILY_HOST: ${FAMILY_HOST:?Set FAMILY_HOST}
+    restart: unless-stopped
+    environment:
+      BOGDA_HOST: ${BOGDA_HOST:?Set BOGDA_HOST}
+      FAMILY_HOST: ${FAMILY_HOST:?Set FAMILY_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+      - config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/app/index.html"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+volumes:
+  records:
+  certificates:
+  config:

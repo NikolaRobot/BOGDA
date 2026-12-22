@@ -1,0 +1,27 @@
+{$BOGDA_HOST} {
+	root * /srv/bogda
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		Cache-Control no-cache
+	}
+	@manifest path /app/manifest.webmanifest
+	header @manifest Content-Type application/manifest+json
+	file_server
+}
+
+{$FAMILY_HOST} {
+	reverse_proxy family:8787 {
+		header_up Host {$FAMILY_HOST}
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+
+http://127.0.0.1:8090 {
+	bind 127.0.0.1
+	root * /srv/bogda
+	file_server
+}

@@ -38,9 +38,10 @@ dialog::backdrop{background:#10272190}dialog h2{margin:0}dialog .row>*{flex:1}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 @media(max-width:650px){.quick{grid-template-columns:repeat(2,1fr)}.quick button{padding:6px;font-size:15px}}
 #toast{pointer-events:none}
+#demoBar{flex-wrap:wrap}dialog details.lesson{padding:12px;overflow-wrap:anywhere}dialog details.lesson p{margin:12px 0}dialog details.lesson summary{padding:8px 0}
 </style>
 </head><body><header><strong><span class="wordmark">BOGDA<small>Семья в своём ритме</small></span></strong><div id="tools"></div></header>
-<div id="demoBar" hidden>Деморежим · изменения временные <button data-act="lock">Выйти</button></div><main></main><nav hidden aria-label="Разделы"></nav><dialog aria-modal="true"></dialog><div id="toast" role="status" hidden></div>
+<div id="demoBar" aria-live="polite" hidden></div><main></main><nav hidden aria-label="Разделы"></nav><dialog aria-modal="true"></dialog><div id="toast" role="status" hidden></div>
 <input type="file" id="file" hidden accept=".json">
 <input type="file" id="icalfile" hidden accept=".ics,text/calendar">
 <script>

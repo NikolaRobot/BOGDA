@@ -20,8 +20,9 @@ run(sys.executable,'build.py')
 assert before==[f.read_bytes() for f in paths],'Generated files were stale. Inspect the updated build before publishing.'
 for f in (root/'server').glob('*js'):run('node','--check',str(f))
 run('node','tests/rotation.mjs')
-for test in ['upgrade','network','week','concierge','handoff','scenarios','studio','life','release','smoke','ical']:
+run('node','tests/bots.mjs')
+for test in ['upgrade','network','week','concierge','handoff','scenarios','studio','life','release','smoke','ical','guide','channels','deploy']:
  run(sys.executable,'tests/'+test+'.py')
 run(sys.executable,'tests/migrate.py',str(previous))
 run(sys.executable,'tests/site.py')
-print('PASS: reproducible build, Node syntax and 14 suites')
+print('PASS: reproducible build, Node syntax and 18 suites')

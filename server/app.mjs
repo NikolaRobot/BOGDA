@@ -1,3 +1,4 @@
+import {botAPI} from './bots.mjs'
 import {draft,draftsEnabled} from './draft.mjs'
 import {rotationAPI} from './rotation.mjs'
 import http from 'node:http'
@@ -59,9 +60,11 @@ const clean=(x,n,min=1)=>{check(typeof x==='string'&&x.trim().length>=min&&x.len
 const challenges=new Map(),rates=new Map(),now=()=>Date.now()
 const cookie=url.protocol==='https:'?'__Host-bogda':'bogda_dev'
 function prune(){
+ bots.prune()
  for(const m of [challenges,rates])for(const [id,x] of m)if(x.until<=now())m.delete(id)
  run('DELETE FROM sessions WHERE expires<=?',now());run('DELETE FROM codes WHERE expires<=?',now())
 }
+const bots=botAPI({db,get,run,check,hash,tx,limit})
 prune();setInterval(prune,60000).unref()
 function limit(id,n){
  let r=rates.get(id)
@@ -108,6 +111,7 @@ async function api(req,res,act,v){
  const me=get('SELECT p.* FROM people p JOIN sessions s ON s.person=p.id WHERE s.hash=? AND s.expires>?',sid,now())
  check(me,401)
  const f=me.family,owner=me.role==='owner'
+ if(['pair','unlink','channels'].includes(act))return bots.api(act,me,v)
  if(act==='logout'){run('DELETE FROM sessions WHERE hash=?',sid);set('',0);return {}}
  if(act==='draft'){
   check(draftsEnabled&&me.role!=='reader',403)
@@ -204,7 +208,7 @@ async function api(req,res,act,v){
  }else check(false)
  return {}
 }
-const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/weekly.js':'weekly.js','/rotation.js':'rotation.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
+const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/channels.js':'channels.js','/weekly.js':'weekly.js','/rotation.js':'rotation.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
 const types={js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json',png:'image/png'}
 const assets=new Map(Object.entries(files).map(([key,path])=>[key,{body:readFileSync(path),type:types[path.split('.').pop()]}]))
 // Only the bundled family server enables direct transfer from the same origin.
@@ -218,7 +222,20 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('X-Frame-Options','DENY')
  try{
+ if(req.method==='GET'&&req.url==='/healthz'){
+  check(get('SELECT 1'),503)
+  res.setHeader('Content-Type','application/json');res.end('{"ok":true}');return
+ }
  check(req.headers.host===url.host,403)
+ if(req.method==='POST'&&['/hooks/telegram','/hooks/max'].includes(req.url)){
+  const c=req.url.slice(7)
+  bots.authorize(c,req.headers)
+  check(req.headers['content-type']?.split(';')[0]==='application/json')
+  const parts=[];let length=0
+  for await(const chunk of req){length+=chunk.length;check(length<=131072,413);parts.push(chunk)}
+  await bots.hook(c,JSON.parse(Buffer.concat(parts).toString()))
+  res.setHeader('Content-Type','application/json');res.end('{}');return
+ }
  if(req.method==='GET'){
  const file=assets.get(req.url);check(file,404)
  if(['/family','/family.js','/auth.js'].includes(req.url))res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
@@ -232,8 +249,8 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  const result=await api(req,res,act,JSON.parse(Buffer.concat(parts).toString()))
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
  }catch(e){res.writeHead([400,401,403,404,409,413,429,503].includes(e.status)?e.status:400);res.end('{}')}
-}).listen(8787,'127.0.0.1',()=>{
- console.log('BOGDA 29  '+origin+'/family')
+}).listen(8787,process.env.BOGDA_LISTEN==='0.0.0.0'?'0.0.0.0':'127.0.0.1',()=>{
+ console.log('BOGDA 30  '+origin+'/family')
  if(cmd==='local'&&origin==='http://localhost:8787'&&!get('SELECT 1 FROM people')){
   tx(()=>{
    run('DELETE FROM codes')

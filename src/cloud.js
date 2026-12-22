@@ -63,7 +63,7 @@ async function transfer(a){
 try{
  if(!crypto.subtle||!crypto.randomUUID)throw Error()
  entry()
- if(!saved&&location.hash==='#demo'&&location.protocol!=='file:'){
+ if(location.hash==='#demo'&&location.protocol!=='file:'){
   history.replaceState(null,'',location.pathname+location.search)
   trialStart()
  }

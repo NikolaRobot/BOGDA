@@ -9,7 +9,7 @@ def build(dest):
     if any(dest.iterdir()):
         raise ValueError('Select an empty output directory')
     (dest / 'app').mkdir()
-    for name in ['index.html', 'site.js', 'site.css']:
+    for name in ['index.html', 'site.js', 'site.css', 'config.js']:
         copyfile(root / 'landing' / name, dest / name)
     for name in ['icon.svg', 'sunset.webp', 'fonts/OFL.txt',
                  'fonts/onest-latin-wght-normal.woff2', 'fonts/onest-cyrillic-wght-normal.woff2']:

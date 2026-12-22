@@ -14,7 +14,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 with TemporaryDirectory() as target, sync_playwright() as pw:
     subprocess.run([sys.executable, root/'prepare_site.py', target], check=True)
-    assert len([p for p in Path(target).rglob('*') if p.is_file()]) == 15
+    assert len([p for p in Path(target).rglob('*') if p.is_file()]) == 16
     server = ThreadingHTTPServer(('127.0.0.1',0), partial(Handler, directory=target))
     Thread(target=server.serve_forever,daemon=True).start()
     address = f'http://127.0.0.1:{server.server_port}/'
@@ -35,7 +35,10 @@ with TemporaryDirectory() as target, sync_playwright() as pw:
     assert not issues, issues
     page.locator('input').nth(1).check()
     assert page.locator('output').inner_text() == '2 из 3'
-    page.locator('a[href$="#demo"]').click()
+    page.locator('#levels button').last.click()
+    assert 'покупки' in page.locator('#lesson').inner_text()
+    assert not page.locator('#open-family').is_visible()
+    page.locator('a[href$="#demo"]').last.click()
     page.wait_for_selector('nav button')
     assert page.url.endswith('/app/index.html')
     page.evaluate('async()=>{await navigator.serviceWorker.ready}')

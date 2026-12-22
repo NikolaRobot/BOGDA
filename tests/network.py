@@ -25,7 +25,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  stub=ThreadingHTTPServer(('127.0.0.1',0),FakeModel)
  threading.Thread(target=stub.serve_forever,daemon=True).start()
  env.update(BOGDA_OLLAMA_MODEL='test-fixture',BOGDA_OLLAMA_PORT=str(stub.server_port))
- proc=sp.Popen(['node','app.mjs'],env=env,stdout=sp.PIPE,text=True)
+ env.update(TELEGRAM_BOT_TOKEN='123:fake',MAX_BOT_TOKEN='fake2',TELEGRAM_WEBHOOK_SECRET='a'*40,MAX_WEBHOOK_SECRET='b'*40,TELEGRAM_BOT_URL='',MAX_BOT_URL='')
+ proc=sp.Popen(['node','--import','../tests/bot-stub.mjs','app.mjs'],env=env,stdout=sp.PIPE,text=True)
  try:
   assert 'BOGDA' in proc.stdout.readline()
   def code():return sp.check_output(['node','app.mjs','create'],env=env,text=True).split()[-1]
@@ -56,6 +57,25 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   r=enter('Гость',ok(p,'invite',{'role':'reader'})['code'])
   q=enter('Другая семья',code())
   assert not ok(q,'state')['cards']
+  assert p.request.get(url+'/healthz').json()=={'ok':True}
+  actor=ok(p,'state')['id']
+  for channel in ['telegram','max']:
+   tg=channel=='telegram'
+   arg=dict(channel=channel,actor=actor)
+   assert send(q,'pair',arg)[0]==409
+   pair=ok(p,'pair',arg)
+   text='/link '+pair['code']
+   data=(dict(update_id=1,message={'chat':dict(id=123,type='private'),'from':dict(id=123),'text':text}) if tg else
+       dict(update_type='message_created',message=dict(sender=dict(user_id=123),recipient=dict(chat_type='dialog'),body=dict(mid='event1',text=text))))
+   endpoint=url+'/hooks/'+channel
+   assert p.request.post(endpoint,data=data).status==403
+   headers={'X-Telegram-Bot-Api-Secret-Token':'a'*40} if tg else {'X-Max-Bot-Api-Secret':'b'*40}
+   assert p.request.post(endpoint,data=data,headers=headers).status==200
+   assert ok(p,'channels',arg)[channel]['linked']
+   assert not ok(q,'channels',dict(actor=ok(q,'state')['id']))[channel]['linked']
+   ok(p,'unlink',arg)
+   assert not ok(p,'channels',arg)[channel]['linked']
+  print('PASS: WebAuthn to bot pairing via HTTP, hook secrets, family boundaries and unlink')
   x=ok(m,'state')['cards'][0]
   assert send(q,'toggle',x)[0]==404 and send(r,'toggle',x)[0]==403 and send(m,'delete',x)[0]==403
   ok(m,'comment',dict(x,text='По пути'))
@@ -141,6 +161,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   ok(m,'claim',pear)
   assert ok(p,'withdraw',dict(actor=me,batch=a['batch']))==dict(removed=1,kept=1)
   assert not ok(q,'state')['cards']
+
   # Preview food across multiple days and remove items already at home.
   p.click('[data-tab=meal]')
   dates=p.evaluate('dates')

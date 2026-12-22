@@ -140,7 +140,7 @@ function ics(){
 }
 function act(action){
  const [a,id]=action.split(':'),x=db?.items.find(i=>i.id===id)
- if(trial&&['cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
+ if(trial&&['voice','sharetelegram','sharewhatsapp','sharenative','cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
  case 'handoff':return handoff(id)
  case 'auditWeek':return auditWeek()
@@ -157,12 +157,16 @@ function act(action){
  case 'family':{
  if(trial)fail('Выйдите из демо для подключения к семье.')
  if(document.querySelector('meta[name=bogda-family]'))return location.assign('/family')
- dialog('Семейная доска',field('site','Адрес сервера HTTPS',localStorage.getItem('familySite')||'','url',true)+'<p>Введите адрес из приглашения без пути /family. Вход откроется в браузере. Личный ежедневник останется здесь.</p>','Открыть',v=>{
+ dialog('Семейная доска',field('site','Адрес сервера HTTPS',localStorage.getItem('familySite')||document.querySelector('meta[name=family-origin]')?.content||'','url',true)+'<p>Введите адрес из приглашения без пути /family. Вход откроется в браузере. Личный ежедневник останется здесь.</p>','Открыть',v=>{
  const site=httpsOrigin(v.site)
  if(!site)fail('Укажите адрес вида https://family.example.org')
  localStorage.setItem('familySite',site);modal.close();external(site+'/family')
  })
  return}
+ case 'guide':return trial?sandboxGuide():personalGuide()
+ case 'guideReset':if(trial)return restartSandbox();return
+ case 'guideTime':if(trial)return suggestMeeting();return
+ case 'guidePreview':if(trial){person='';render();return handoff('buy')}return
  case 'demo':return trialStart()
  case 'undo':return undoLast()
  case 'find':return finder()
