@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Q0jq+lv9uU/BpkMOF0g71k1gCcSU51x1LO2Hrfaxv2w='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
-<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#211439"><link rel="apple-touch-icon" href="./icon-192.png"><title>BOGDA — Семья в своём ритме</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-c9Djgq91g4MeQTVdh+C+/oNOsIihNoUXydmhOcjZRgc='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Семейный ежедневник BOGDA. Календарь, планы и покупки на вашем устройстве."><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#211439"><link rel="apple-touch-icon" href="./icon-192.png"><title>BOGDA — Семья в своём ритме</title>
 <style>
 *{box-sizing:border-box}
 :root{--paper:#f6f6ef;--card:white;--ink:#183b34;--muted:#576963;--line:#dbe3dc;--accent:#146453;--soft:#deeee5;--warn:#a13824;--shade:#112a2610;color-scheme:light}
@@ -833,6 +833,7 @@ function entry(){
  saved=localStorage.getItem(slot)
  nav.style.display='none';$('#tools').innerHTML=''
  main.innerHTML='<div class="hero"><small>BOGDA</small><h1>'+(saved?'С возвращением':'Семья в своём ритме')+'</h1><p>Один план для всей семьи. Пять главных дел на сегодня. И время для себя.</p></div><section><h2>'+(saved?'Открыть ежедневник':'Создать ежедневник')+'</h2><p class="sub">'+(saved?'Введите локальный пароль.':'Придумайте пароль от 8 символов. Он потребуется при каждом открытии и для восстановления копии. Восстановить забытый пароль нельзя.')+'</p><form id="login"><label>Пароль<input id="pass" type="password" autocomplete="'+(saved?'current-password':'new-password')+'" required minlength="8"></label>'+(saved?'':'<label>Повторите пароль<input type="password" autocomplete="new-password" id="again" required></label>')+'<button class="primary">'+(saved?'Открыть':'Начать')+'</button></form></section>'+btn('restore','Открыть копию из файла')+(saved?'':btn('demo','Попробовать на примере','demoBtn'))+'<p class="sub">Записи хранятся на этом устройстве. Сохраняйте резервные копии перед переносом или очисткой браузера.</p>'
+ if(document.querySelector('link[rel="manifest"]'))main.insertAdjacentHTML('beforeend',btn('install','Установка и работа без сети','pill'))
  main.insertAdjacentHTML('beforeend',btn('family','Вместе · семейная доска','pill'))
  $('#login').onsubmit=e=>{e.preventDefault();guard(async()=>{
  const p=$('#pass').value
@@ -913,7 +914,7 @@ function render(){
  case 6:h+=insights();break
  case 7:h+=goalPage();break
  case 8:h+=connections();break
- case 5:h+=extraMenu()+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar"><span class="grow">'+esc(p)+'</span>'+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
+ case 5:h+=extraMenu()+(document.querySelector('link[rel="manifest"]')?btn('install','Установка и работа без сети','pill'):'')+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar"><span class="grow">'+esc(p)+'</span>'+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
  }
  main.innerHTML=h
  if(view===3)$('#groceries').onsubmit=e=>{
@@ -1087,9 +1088,10 @@ function act(action){
  case 'styles':return chooseSkin()
  case 'routines':return routinePicker()
  case 'routine':return fromRoutine(+id)
+ case 'install':return installInfo()
  case 'family':{
  if(trial)fail('Выйдите из демо для подключения к семье.')
- if(location.protocol!=='file:'&&!desktop&&!window.FamilyFiles&&document.querySelector('link[rel="manifest"]'))return location.assign('/family')
+ if(document.querySelector('meta[name=bogda-family]'))return location.assign('/family')
  dialog('Семейная доска',field('site','Адрес сервера HTTPS',localStorage.getItem('familySite')||'','url',true)+'<p>Введите адрес из приглашения без пути /family. Вход откроется в браузере. Личный ежедневник останется здесь.</p>','Открыть',v=>{
  const site=httpsOrigin(v.site)
  if(!site)fail('Укажите адрес вида https://family.example.org')
@@ -1930,6 +1932,34 @@ function messageImport(){
  })
 }
 
+// Available only on web builds. No remote service is required for the diary.
+let installEvent
+window.addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault()
+ installEvent=e
+})
+window.addEventListener('appinstalled',()=>{
+ installEvent=null
+ toast('Приложение установлено')
+})
+async function installInfo(){
+ if(installEvent){
+  const prompt=installEvent
+  installEvent=null
+  await prompt.prompt()
+  return
+ }
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+ const text=standalone?'Окно приложения уже открыто.':'В Chrome или Edge откройте меню браузера и выберите установку приложения. На iPhone в Safari откройте меню «Поделиться» и выберите «На экран Домой». Доступность установки зависит от браузера.'
+ dialog('BOGDA · 29 RC1','<p>'+text+'</p><p id="installState" role="status">Проверяю автономный режим…</p><p>Сохраните резервную копию через «Ещё». Установка иконки не переносит записи с другого устройства. Для общей доски нужно подключение к семейному серверу.</p>')
+ let ready=false
+ try{
+  const url=new URL('./index.html',location.href)
+  ready=!!(navigator.serviceWorker?.controller&&await caches.match(url.href))
+ }catch{}
+ if($('#installState'))$('#installState').textContent=ready?'Копия ежедневника доступна без сети.':'Автономный режим ещё не подтверждён. Откройте ежедневник повторно при наличии сети.'
+}
+
 // Shared navigation, today and week views. No requests or remote fonts.
 const shapes={
  shtab:'M2 10v4m3-7v10m3-12v14m0-7h8m0-7v14m3-12v10m3-7v4',
@@ -2253,6 +2283,10 @@ async function transfer(a){
 try{
  if(!crypto.subtle||!crypto.randomUUID)throw Error()
  entry()
+ if(!saved&&location.hash==='#demo'&&location.protocol!=='file:'){
+  history.replaceState(null,'',location.pathname+location.search)
+  trialStart()
+ }
 }catch{main.textContent='Нет доступа к шифрованию или хранилищу. Откройте файл в актуальном Chrome или Edge в обычном режиме.'}
 
 </script></html>

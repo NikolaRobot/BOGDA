@@ -63,4 +63,8 @@ async function transfer(a){
 try{
  if(!crypto.subtle||!crypto.randomUUID)throw Error()
  entry()
+ if(!saved&&location.hash==='#demo'&&location.protocol!=='file:'){
+  history.replaceState(null,'',location.pathname+location.search)
+  trialStart()
+ }
 }catch{main.textContent='Нет доступа к шифрованию или хранилищу. Откройте файл в актуальном Chrome или Edge в обычном режиме.'}

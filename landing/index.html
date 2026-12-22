@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BOGDA — семейный ежедневник</title>
+<meta name="description" content="Планируйте неделю, делите домашние дела и собирайте покупки. Попробуйте семейный ежедневник BOGDA без регистрации.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<a href="#home" class="skip">К содержанию</a>
+<header><a class="brand" href="./"><img alt="" src="icon.svg" width="38" height="38">BOGDA</a>
+<nav aria-label="Разделы"><a href="#day">Как это работает</a><a href="#install">Установка</a><a href="#privacy">Ваши данные</a></nav>
+<a class="button dark" href="app/index.html">Открыть ежедневник</a></header>
+<main id="home">
+<section class="hero">
+<div class="intro"><span class="cap">Семейный ежедневник</span>
+<h1>Семья в&nbsp;своём<br>ритме</h1>
+<p>Договоритесь, кто заберёт детей, что купить к ужину и когда оставить вечер свободным.</p>
+<a class="button" href="app/index.html#demo">Попробовать на примере</a>
+<small>Без регистрации. Изменения в демо временные.</small></div>
+<div class="sheet" id="day">
+<div class="row"><h2>Сегодня</h2><span class="tag">Пример</span></div>
+<div class="row progress"><span>План на вечер</span><output aria-live="polite">1 из 3</output></div>
+<progress value="1" max="3" aria-label="Выполнено дел"></progress>
+<label><input type="checkbox" checked><span>Купить продукты<small>Андрей</small></span><time>17:30</time></label>
+<label><input type="checkbox"><span>Забрать Лизу с танцев<small>Оля</small></span><time>18:15</time></label>
+<label><input type="checkbox"><span>Приготовить ужин<small>Вместе</small></span><time>19:00</time></label>
+<div id="hint">Отметьте дело, чтобы увидеть прогресс.</div>
+</div>
+</section>
+<section class="uses" aria-labelledby="uses"><h2 id="uses">От сообщения до плана</h2>
+<div class="columns">
+<article><b>01</b><h3>Соберите расписание</h3><p>Вставьте сообщение из родительского чата. Проверьте даты и выберите, что добавить в календарь.</p></article>
+<article><b>02</b><h3>Найдите пересечения</h3><p>Откройте неделю и проверьте, какие дела совпадают по времени. Перенесите встречу или смените ответственного.</p></article>
+<article><b>03</b><h3>Разделите заботы</h3><p>Настройте повторяющиеся дела и чередуйте дежурства. На общей доске каждый увидит свою часть плана.</p></article>
+</div></section>
+<section id="install"><h2>Как начать</h2>
+<details open><summary>На телефоне или компьютере</summary><p>Откройте <a href="app/index.html">ежедневник</a> и нажмите «Установка и работа без сети». На iPhone откройте сайт в Safari и выберите «Поделиться», затем «На экран Домой». Перед поездкой проверьте автономный режим.</p></details>
+<details><summary>Отдельный файл для компьютера</summary><p><a href="BOGDA.html" download="BOGDA.html">Скачать BOGDA.html</a> и открыть в Chrome или Edge. Это автономная версия. Сделайте резервную копию перед переносом файла. Программа для Windows x64 проходит закрытое тестирование.</p></details>
+<details><summary>Общая доска для семьи</summary><p>На экране входа выберите «Вместе» и введите HTTPS-адрес сервера из приглашения. Для совместной работы нужен отдельный <a href="https://github.com/NikolaRobot/BOGDA/blob/main/RELEASE.md">семейный сервер</a>. В демо подключение отключено.</p></details>
+</section>
+<section id="privacy"><h2>Где хранятся записи</h2><p>Личный ежедневник хранится в зашифрованном виде в выбранном браузере на этом устройстве. Сохраните пароль и сделайте резервную копию через «Ещё». Очистка данных браузера может удалить записи. Автоматического переноса между устройствами нет.</p>
+<p>На общей доске другие участники видят опубликованные вами данные. Перед отправкой проверьте содержимое. Для знакомства используйте вымышленные имена и примеры.</p></section>
+</main><footer>BOGDA · 29 RC1 <a href="https://github.com/NikolaRobot/BOGDA">Исходный код</a></footer>
+</body></html>

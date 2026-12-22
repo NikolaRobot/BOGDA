@@ -15,7 +15,7 @@ internal static class Program
         if (!first) { MessageBox.Show("Ежедневник уже открыт. Найдите его на панели задач."); return; }
         ApplicationConfiguration.Initialize();
         using var window = new Form {
-            Text = "BOGDA — Семья в своём ритме", Width = 1000, Height = 850,
+            Text = "BOGDA — Семья в своём ритме", Width = 1220, Height = 850,
             MinimumSize = new Size(370, 500), StartPosition = FormStartPosition.CenterScreen,
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)
         };
@@ -41,6 +41,8 @@ internal static class Program
                 var env = await CoreWebView2Environment.CreateAsync(null, dir);
                 await view.EnsureCoreWebView2Async(env);
                 var web = view.CoreWebView2;
+                web.Settings.AreDevToolsEnabled = false;
+                web.Settings.IsStatusBarEnabled = false;
                 web.Settings.IsPasswordAutosaveEnabled = false;
                 web.Settings.IsGeneralAutofillEnabled = false;
                 web.Settings.AreHostObjectsAllowed = false;
@@ -84,6 +86,11 @@ internal static class Program
                         foreach (var at in times)
                             if (at > now) due.Add(at);
                     } catch (Exception) { return; }
+                };
+                web.ProcessFailed += (_, e) => {
+                    if (window.IsDisposed || e.ProcessFailedKind != CoreWebView2ProcessFailedKind.RenderProcessExited) return;
+                    if (MessageBox.Show(window, "Окно ежедневника закрылось. Открыть его заново? Несохранённые изменения могут быть потеряны.",
+                        "BOGDA", MessageBoxButtons.YesNo) == DialogResult.Yes) web.Reload();
                 };
                 web.Navigate(Home);
             } catch (Exception ex) {

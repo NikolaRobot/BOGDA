@@ -23,4 +23,5 @@ run('node','tests/rotation.mjs')
 for test in ['upgrade','network','week','concierge','handoff','scenarios','studio','life','release','smoke','ical']:
  run(sys.executable,'tests/'+test+'.py')
 run(sys.executable,'tests/migrate.py',str(previous))
-print('PASS: reproducible build, Node syntax and 13 suites')
+run(sys.executable,'tests/site.py')
+print('PASS: reproducible build, Node syntax and 14 suites')

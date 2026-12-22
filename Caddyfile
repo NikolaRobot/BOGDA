@@ -1,0 +1,14 @@
+{$BOGDA_HOST} {
+    root * /srv/bogda/public
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy no-referrer
+        Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+        Cache-Control no-cache
+    }
+    @manifest path /app/manifest.webmanifest
+    header @manifest Content-Type application/manifest+json
+    file_server
+}

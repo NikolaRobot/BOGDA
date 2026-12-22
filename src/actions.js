@@ -153,9 +153,10 @@ function act(action){
  case 'styles':return chooseSkin()
  case 'routines':return routinePicker()
  case 'routine':return fromRoutine(+id)
+ case 'install':return installInfo()
  case 'family':{
  if(trial)fail('Выйдите из демо для подключения к семье.')
- if(location.protocol!=='file:'&&!desktop&&!window.FamilyFiles&&document.querySelector('link[rel="manifest"]'))return location.assign('/family')
+ if(document.querySelector('meta[name=bogda-family]'))return location.assign('/family')
  dialog('Семейная доска',field('site','Адрес сервера HTTPS',localStorage.getItem('familySite')||'','url',true)+'<p>Введите адрес из приглашения без пути /family. Вход откроется в браузере. Личный ежедневник останется здесь.</p>','Открыть',v=>{
  const site=httpsOrigin(v.site)
  if(!site)fail('Укажите адрес вида https://family.example.org')
