@@ -6,6 +6,25 @@ os.chdir(root/'server')
 url='http://localhost:8787'
 with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
  env=dict(os.environ,BOGDA_DATA=tmp,BOGDA_ORIGIN=url)
+ # Disposable loopback stub. Never call a real model while running tests.
+ import json,threading
+ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+ requests=[]
+ class FakeModel(BaseHTTPRequestHandler):
+  def do_POST(self):
+   assert self.path=='/api/chat'
+   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+   requests.append(body)
+   msg=body['messages'][-1]['content']
+   rows=[dict(day='',title='Молоко 1 л'),dict(day='',title='Гречка')]
+   if msg=='bad':rows=[dict(title='Bad\nrow',day='')]
+   data=json.dumps(dict(message=dict(content=json.dumps(dict(rows=rows))))).encode()
+   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers()
+   self.wfile.write(data)
+  def log_message(self,*args):pass
+ stub=ThreadingHTTPServer(('127.0.0.1',0),FakeModel)
+ threading.Thread(target=stub.serve_forever,daemon=True).start()
+ env.update(BOGDA_OLLAMA_MODEL='test-fixture',BOGDA_OLLAMA_PORT=str(stub.server_port))
  proc=sp.Popen(['node','app.mjs'],env=env,stdout=sp.PIPE,text=True)
  try:
   assert 'BOGDA' in proc.stdout.readline()
@@ -55,6 +74,56 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   assert m.evaluate('document.documentElement.scrollWidth<=innerWidth')
   # Batch isolation, validation, rollback and conflict handling.
   me=ok(p,'state')['id'];partner=ok(m,'state')['id'];reader=ok(r,'state')['id']
+  # Opt-in by date, revalidation on apply, partial rollback.
+  p.click('[data-tab=task]')
+  start=m.evaluate('date(new Date())')
+  day0=dict(actor=partner,start=start)
+  no=[0]*7;yes=[1]+[0]*6
+  assert not ok(p,'rotation',dict(actor=me,start=start))['rows']
+  assert send(r,'rotation',dict(actor=reader,start=start))[0]==403
+  assert send(m,'setAvailability',dict(actor=me,start=start,values=yes,previous=no))[0]==409
+  m.click('#weeklyPlan');m.click('#editWeek')
+  m.locator('.availability select').first.select_option('1')
+  m.click('#saveWeek');m.wait_for_selector('#batchPanel',state='hidden')
+  current=ok(p,'rotation',dict(actor=me,start=start))['rows']
+  assert len(current)==1 and current[0]['who']==partner
+  assert send(m,'assignBatch',dict(day0,rows=current))[0]==403
+  ok(m,'setAvailability',dict(day0,values=no,previous=yes))
+  assert send(p,'assignBatch',dict(actor=me,start=start,rows=current))[0]==409
+  ok(m,'setAvailability',dict(day0,values=yes,previous=no))
+  ok(p,'setAvailability',dict(actor=me,start=start,values=yes,previous=no))
+  ok(p,'add',dict(kind='task',title='Купить цветы',day=start))
+  p.click('#refresh');p.wait_for_selector('article:has-text("Купить цветы")')
+  p.click('#weeklyPlan');p.wait_for_selector('#applyWeek')
+  assert p.locator('.batchList input').count()==2
+  assert p.evaluate('panel.scrollWidth<=panel.clientWidth')
+  if os.getenv('BOGDA_ROTATION_SHOT'):p.screenshot(path=os.environ['BOGDA_ROTATION_SHOT'])
+  p.click('#applyWeek');p.wait_for_selector('#undoWeek')
+  assigned=[c for c in ok(m,'state')['cards'] if c['kind']=='task']
+  assert {c['who'] for c in assigned}=={partner,me}
+  ok(m,'comment',dict(assigned[0],text='Принято'))
+  p.click('#undoWeek');p.wait_for_selector('#batchPanel',state='hidden')
+  assert len([c for c in ok(p,'state')['cards'] if c['kind']=='task' and c['who']])==1
+  print('PASS: weekly opt-in, stale proposal, role limits, assignment and safe undo')
+  source='Возьми гречку и литр молока'
+  req=dict(today=start,actor=me,text=source,kind='buy')
+  assert send(r,'draft',dict(req,actor=reader))[0]==403
+  assert send(m,'draft',req)[0]==409
+  assert not requests
+  before=ok(p,'state')['cards']
+  p.click('[data-tab=buy]');p.click('#batchOpen')
+  p.fill('#pasteRows',source);p.click('#extractDraft')
+  p.wait_for_selector('#restoreText')
+  assert p.input_value('#pasteRows')=='Молоко 1 л\nГречка'
+  assert len(requests)==1 and requests[0]['messages'][1]==dict(role='user',content=source)
+  assert requests[0]['format']['type']=='object' and not requests[0]['stream']
+  assert ok(p,'state')['cards']==before
+  p.click('#restoreText');assert p.input_value('#pasteRows')==source
+  p.fill('#pasteRows','bad');p.click('#extractDraft')
+  p.wait_for_selector('#batchMessage:has-text("Не удалось")')
+  assert p.input_value('#pasteRows')=='bad' and not p.is_disabled('#parseRows')
+  p.click('#dismiss')
+  print('PASS: Ollama protocol stub, explicit review, no writes, failure fallback')
   row={'kind':'buy','title':'Груши','day':''}
   payload=dict(actor=me,who='',rows=[row])
   assert send(r,'batch',dict(payload,actor=reader))[0]==403
@@ -146,4 +215,4 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   sp.check_call(['node','app.mjs','backup'],env=env)
   p.goto(url);p.click('[data-act=family]');p.wait_for_selector('#board')
   print('PASS: registration, login, owner/member/reader, isolated families, menu, comments, version conflict, revocation, origin, backup, navigation')
- finally:proc.terminate();proc.wait()
+ finally:proc.terminate();proc.wait();stub.shutdown();stub.server_close()

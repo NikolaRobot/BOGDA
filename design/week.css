@@ -1,0 +1,26 @@
+.horizon{padding:21px;margin:15px 0 0;min-width:0;background:var(--card)}
+.horizon .bar{flex-wrap:wrap}
+.horizon h2{margin:3px 0 0;font-size:21px}
+.horizon .wrap{margin:14px 0 0}
+.daysChart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0 9px}
+.daysChart button{padding:7px 0;border:1px solid transparent;background:transparent;font-size:14px;display:grid;justify-items:center;gap:5px;border-radius:14px}
+.daysChart .now,.daysChart button:hover{background:var(--soft)}
+.daysChart .column{height:46px;width:min(50%,24px);background:var(--line);display:flex;align-items:end;border-radius:6px;overflow:hidden}
+.column i{width:100%;border-radius:5px;background:var(--accent)}
+.over .column i{background:var(--warn)}
+.daysChart b{font-size:clamp(11px,2.9vw,14px);overflow-wrap:anywhere}
+.overlap{border-left:4px solid var(--warn);padding:8px}
+.overlap .miniItem+button{border-top:1px solid var(--line)}
+@media(max-width:500px){.horizon{padding:13px}.daysChart{gap:1px}.horizon .wrap button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(max-width:1049px){
+ .todayGrid .overview{display:none}
+ .todayGrid .horizon{margin:0 0 8px}
+ .horizon .daysChart{margin:10px 0 6px}
+ .horizon .column{height:23px}
+ .horizon .wrap{margin-top:8px}
+ .horizon .daysChart small{font-size:11px}
+ .horizon .bar .pill{font-size:13px;padding:7px 10px;min-height:40px}
+ .horizon h2{font-size:16px}
+ .horizon .bar{gap:4px}
+}

@@ -1,7 +1,7 @@
 // Local suggestions only. The preview never edits the diary.
 function planRelief(items,who,t,capacity){
  const relevant=x=>!who||!x.owner||x.owner===who
- const work=items.filter(x=>actionable(x)&&!x.done&&relevant(x))
+ const work=items.filter(x=>(actionable(x)||x.kind==='kid'&&x.day)&&!x.done&&relevant(x))
  const dates=Array.from({length:6},(_,i)=>plus(t,i+1))
  const days=new Map(dates.map(day=>[day,{day,minutes:0,unknown:false}]))
  const linked=new Set(items.filter(x=>x.after&&!x.done).map(x=>x.after))

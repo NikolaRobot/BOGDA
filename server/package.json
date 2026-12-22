@@ -5,7 +5,7 @@
   "main": "app.mjs",
   "scripts": {
     "start": "node app.mjs local",
-    "test": "node --check app.mjs && node --check family.js && node --check weekly.js"
+    "test": "node --check app.mjs && node --check family.js && node --check weekly.js && node --check rotation.js && node --check rotation.mjs && node --check draft.mjs"
   },
   "keywords": [],
   "author": "",

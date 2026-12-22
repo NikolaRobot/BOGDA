@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-oi89PIJ9KIxI2JVQIWt9JAzuRN5Dhir8ZIVCHRMFss0='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Q0jq+lv9uU/BpkMOF0g71k1gCcSU51x1LO2Hrfaxv2w='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <title>BOGDA — Семья в своём ритме</title>
 <style>
 *{box-sizing:border-box}
@@ -384,6 +384,32 @@ dialog .proposal:has(:checked){border-color:var(--accent)}
 dialog button.primary:disabled{opacity:.65;cursor:default}
 dialog .handoffList label[hidden]{display:none}
 .handoffList{max-height:42vh;overflow:auto;padding:0 4px}
+.horizon{padding:21px;margin:15px 0 0;min-width:0;background:var(--card)}
+.horizon .bar{flex-wrap:wrap}
+.horizon h2{margin:3px 0 0;font-size:21px}
+.horizon .wrap{margin:14px 0 0}
+.daysChart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0 9px}
+.daysChart button{padding:7px 0;border:1px solid transparent;background:transparent;font-size:14px;display:grid;justify-items:center;gap:5px;border-radius:14px}
+.daysChart .now,.daysChart button:hover{background:var(--soft)}
+.daysChart .column{height:46px;width:min(50%,24px);background:var(--line);display:flex;align-items:end;border-radius:6px;overflow:hidden}
+.column i{width:100%;border-radius:5px;background:var(--accent)}
+.over .column i{background:var(--warn)}
+.daysChart b{font-size:clamp(11px,2.9vw,14px);overflow-wrap:anywhere}
+.overlap{border-left:4px solid var(--warn);padding:8px}
+.overlap .miniItem+button{border-top:1px solid var(--line)}
+@media(max-width:500px){.horizon{padding:13px}.daysChart{gap:1px}.horizon .wrap button{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media(max-width:1049px){
+ .todayGrid .overview{display:none}
+ .todayGrid .horizon{margin:0 0 8px}
+ .horizon .daysChart{margin:10px 0 6px}
+ .horizon .column{height:23px}
+ .horizon .wrap{margin-top:8px}
+ .horizon .daysChart small{font-size:11px}
+ .horizon .bar .pill{font-size:13px;padding:7px 10px;min-height:40px}
+ .horizon h2{font-size:16px}
+ .horizon .bar{gap:4px}
+}
 </style>
 </head><body><header><strong><span class="wordmark">BOGDA<small>Семья в своём ритме</small></span></strong><div id="tools"></div></header>
 <div id="demoBar" hidden>Деморежим · изменения временные <button data-act="lock">Выйти</button></div><main></main><nav hidden aria-label="Разделы"></nav><dialog aria-modal="true"></dialog><div id="toast" role="status" hidden></div>
@@ -914,7 +940,7 @@ function dialog(title,body,submit,fn){
 
  modal.setAttribute('aria-label',title);modal.innerHTML='<div class="bar"><h2>'+esc(title)+'</h2>'+btn('close','×','flat','Закрыть')+'</div><form>'+body+'<p class="warn" role="alert" id="err"></p>'+(submit?'<button class="primary">'+esc(submit)+'</button>':'')+'</form>'
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();if(fn)guard(()=>fn(Object.fromEntries(new FormData(e.target))))}
- if(submit&&modal.querySelector('[name=title],#phrase,[name=items],.preview')){
+ if(submit&&modal.querySelector('[name=title],#phrase,#messageDraft,[name=items],.preview')){
  const form=modal.querySelector('form')
  form.oninput=()=>form.dataset.changed='yes'
  if(form.querySelector('.preview'))form.dataset.changed='yes'
@@ -946,7 +972,7 @@ function edit(kind,x={},delegate=false){
  const next=x.id?db.items.map(i=>i.id===x.id?item:i):[...db.items,item]
  if(!canChain(next))fail('Нельзя связывать дело с самим собой или создавать замкнутую цепочку.')
  
- if(!food&&!kid&&item.time&&db.items.some(i=>i.id!==item.id&&!i.done&&actionable(i)&&overlaps(i,item))&&!confirm('В это время есть пересечение с другой записью. Всё равно сохранить?'))return
+ if(!food&&item.time&&db.items.some(i=>i.id!==item.id&&!i.done&&(actionable(i)||i.kind==='kid')&&overlaps(i,item))&&!confirm('В это время есть пересечение с другой записью. Всё равно сохранить?'))return
  if(person&&item.owner!==person)person=''
  return change(next,'Сохранено')
  })
@@ -1051,6 +1077,10 @@ function act(action){
  if(trial&&['cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
  case 'handoff':return handoff(id)
+ case 'auditWeek':return auditWeek()
+ case 'dayReview':return dayReview(id)
+ case 'ritual':return ritualSetup()
+ case 'school':return messageImport()
  case 'relief':return concierge()
  case 'clusters':return clusterReport()
  case 'clusterAdd':return edit('task',{cluster:clusterNames[+id]})
@@ -1266,8 +1296,8 @@ const mins=x=>Number(x.minutes||0)
 function durationText(n){return n>=60?Math.floor(n/60)+' ч'+(n%60?' '+n%60+' мин':''):n+' мин'}
 function spanOf(x){if(!x.time)return null;const a=x.time.split(':').map(Number),start=a[0]*60+a[1];return [start,start+(mins(x)||30)]}
 function overlaps(a,b){
- if(!a.time||!b.time||a.day!==b.day||a.owner&&b.owner&&a.owner!==b.owner)return false
- const A=spanOf(a),B=spanOf(b)
+ if(!a.time||!b.time||!a.day||!b.day||a.owner&&b.owner&&a.owner!==b.owner)return false
+ const A=intervalOf(a),B=intervalOf(b)
  return A[0]<B[1]&&B[0]<A[1]
 }
 function canChain(items){
@@ -1548,7 +1578,7 @@ function clusterReport(){
 // Local suggestions only. The preview never edits the diary.
 function planRelief(items,who,t,capacity){
  const relevant=x=>!who||!x.owner||x.owner===who
- const work=items.filter(x=>actionable(x)&&!x.done&&relevant(x))
+ const work=items.filter(x=>(actionable(x)||x.kind==='kid'&&x.day)&&!x.done&&relevant(x))
  const dates=Array.from({length:6},(_,i)=>plus(t,i+1))
  const days=new Map(dates.map(day=>[day,{day,minutes:0,unknown:false}]))
  const linked=new Set(items.filter(x=>x.after&&!x.done).map(x=>x.after))
@@ -1708,6 +1738,198 @@ async function handoff(kind){
  updateSelection()
 }
 
+// Compare local calendar minutes, including spans that extend past midnight.
+function intervalOf(x){
+ const [from,to]=spanOf(x)
+ const base=Date.parse(x.day)/60000
+ return [base+from,base+to]
+}
+function weekClashes(items,start,limit=20){
+ const begin=Date.parse(start)/60000,end=begin+7*1440
+ const fromDay=plus(start,-1),until=plus(start,7)
+ const events=items.filter(x=>x.day&&x.time&&!x.done&&(actionable(x)||x.kind==='kid')&&x.day>=fromDay&&x.day<until)
+  .map(x=>({x,span:intervalOf(x)})).sort((a,b)=>a.span[0]-b.span[0])
+ const found=[]
+ const latest=new Map()
+ let all,shared
+ for(const {x,span} of events){
+  const candidate=x.owner?latest.get(x.owner):all
+  const previous=shared&&(!candidate||shared.end>candidate.end)?shared:candidate
+  if(previous&&previous.end>Math.max(begin,span[0])&&span[0]<end){
+   found.push([previous.x,x])
+   if(found.length>=limit)break
+  }
+  const current={end:span[1],x}
+  if(!all||current.end>all.end)all=current
+  if(!x.owner&&(!shared||current.end>shared.end))shared=current
+  if(!latest.has(x.owner)||current.end>latest.get(x.owner).end)latest.set(x.owner,current)
+ }
+ return found
+}
+function checkWeek(items,t){
+ const days=Array.from({length:7},(_,i)=>({day:plus(t,i),minutes:0,unknown:0,entries:[]}))
+ const index=new Map(days.map(d=>[d.day,d]))
+ for(const x of items){
+  const d=index.get(x.day)
+  if(!d||x.done||!actionable(x)&&x.kind!=='kid')continue
+  d.entries.push(x)
+  d.minutes+=mins(x)
+  if(!mins(x))d.unknown++
+ }
+ return {days,conflicts:weekClashes(items,t)}
+}
+function weekSummary(items,t){
+ const {days,conflicts}=checkWeek(items,t)
+ const total=days.reduce((n,d)=>n+d.minutes,0)
+ const peak=Math.max(...days.map(d=>d.minutes),1)
+ const cap=Number(db.capacity||0)
+ const warnings=days.filter(d=>cap&&d.minutes>cap)
+ const alert=conflicts.length?'Есть пересечения':warnings.length?'Выше лимита · '+warnings.length:'Проверить план'
+ return '<section class="horizon"><div class="bar"><div><small>Ближайшие 7 дней</small><h2>'+ (total?durationText(total)+' по оценкам':'План на неделю')+'</h2></div>'+
+ btn('auditWeek',alert,'pill'+(conflicts.length||warnings.length?' warn':''))+'</div><div class="daysChart">'+days.map((d,i)=>{
+ const title=fmt(d.day,{weekday:'long',day:'numeric',month:'long'})+', '+numTasks(d.entries.length)+', '+d.minutes+' мин, без оценки '+d.unknown
+ return '<button type="button" data-act="dayReview:'+d.day+'" aria-label="'+esc(title)+'" class="'+(i===0?'now ':'')+(warnings.includes(d)?'over':'')+'"><small>'+fmt(d.day,{weekday:'short'})+' '+Number(d.day.slice(-2))+'</small><span class="column"><i style="height:'+Math.round(100*d.minutes/peak)+'%"></i></span><b>'+(d.minutes||'–')+(d.unknown?'*':'')+'</b></button>'
+ }).join('')+'</div><small>Минуты в день'+(days.some(d=>d.unknown)?' · * есть записи без оценки':'')+'</small><div class="wrap">'+btn('ritual','Настроить ритуал','pill')+btn('school','Из сообщения','pill')+'</div></section>'
+}
+function dayReview(d){
+ const all=sorted(db.items.filter(x=>matchesPerson(x)&&x.day===d&&!x.done&&(actionable(x)||x.kind==='kid')))
+ dialog(fmt(d,{weekday:'long',day:'numeric',month:'long'}),(all.length?all.map(miniItem).join(''):'<p>На эту дату пока нет записей.</p>')+btn('plan:'+d,'Добавить событие','pill'))
+}
+function auditWeek(){
+ const items=db.items.filter(matchesPerson),{days,conflicts}=checkWeek(items,today())
+ const over=days.filter(d=>+db.capacity&&d.minutes>+db.capacity)
+ const missed=days.reduce((n,d)=>n+d.unknown,0)
+ dialog('Проверка недели','<p>План · '+esc(person||'Вся семья')+'</p>'+
+ (conflicts.length?'<h3>Пересечения</h3><small>Откройте запись, чтобы изменить время. Проверены общие дела и дела одного человека. Для записи без длительности отведено 30 минут.</small>'+
+ conflicts.map(pair=>'<section class="overlap">'+pair.map(miniItem).join('')+'</section>').join('')+
+ (conflicts.length===20?'<p>Показаны первые 20 предупреждений.</p>':''):'<p>Среди записей с указанным временем пересечений не найдено.</p>')+
+ (over.length?'<h3>Выше дневного лимита</h3>'+over.map(d=>btn('dayReview:'+d.day,shortDay(d.day)+' · сверх плана '+durationText(d.minutes-db.capacity),'zoneEntry')).join(''):'')+
+ (missed?'<p>Записей без оценки длительности · '+missed+'. Их время в сумму не включено.</p>':'')+
+ '<div class="wrap">'+btn('relief','Разгрузить день','pill')+btn('styles','Дневной лимит')+'</div>')
+}
+const rituals=[
+ ['Собраться в школу','Дети','work',[['Сверить расписание',5],['Собрать рюкзак',10],['Подготовить форму',5]]],
+ ['Закончить день','Дом','1',[['Освободить кухонный стол',10],['Подготовить одежду на завтра',5],['Оставить время для отдыха',15]]],
+ ['Подготовить неделю','Организация','7',[['Сверить семейный календарь',10],['Проверить запасы',10],['Согласовать меню и покупки',15]]],
+ ['Перед сменой','Организация','1',[['Собрать еду и воду',10],['Проверить рабочую одежду',5],['Подготовить ключи и документы',5]]]
+]
+function ritualSetup(){
+ dialog('Семейный ритуал',select('routine','Сценарий',Object.fromEntries(rituals.map((r,i)=>[i,r[0]])),'0')+
+  field('first','Начало',today(),'date',true)+select('cycle','Повтор',{1:'Каждый день',7:'Раз в неделю',work:'По будням'},'work')+
+  select('responsible','Исполнитель',Object.fromEntries([['','Все'],...db.people.map(p=>[p,p])]),person)+
+  '<div id="steps"></div><small>Каждый шаг повторится после выполнения. Открытые повторы с тем же названием у выбранного исполнителя будут пропущены.</small>',
+  'Добавить в план',v=>{
+   if(!dateOK(v.first))fail('Проверьте дату')
+   let day=v.first
+   if(v.cycle==='work')while([0,6].includes(date(day).getDay()))day=plus(day,1)
+   const [,cluster,,steps]=rituals[v.routine],add=[]
+   for(const [i,[title,minutes]] of steps.entries()){
+    if(!v['step'+i]||db.items.some(x=>!x.done&&x.kind==='task'&&x.title===title&&(x.owner||'')===v.responsible&&repeatLabel[x.repeat]))continue
+    add.push({id:uuid(),kind:'task',title,minutes,day,cluster,owner:v.responsible,repeat:v.cycle})
+   }
+   if(!add.length)fail('Выберите новые шаги. Возможно, они уже есть в плане.')
+   if(person&&person!==v.responsible)person=''
+   return change([...db.items,...add],'Шагов добавлено · '+add.length)
+  })
+ const el=modal.querySelector('[name=routine]')
+ el.onchange=()=>{
+  const [,,cycle,steps]=rituals[el.value]
+  modal.querySelector('[name=cycle]').value=cycle
+  $('#steps').innerHTML=steps.map(([title,n],i)=>'<label class="proposal"><input type="checkbox" name="step'+i+'" checked><span>'+esc(title)+'<small>'+n+' мин</small></span></label>').join('')
+ }
+ el.onchange()
+}
+
+// Strict date + time extraction. A missing date must be confirmed explicitly.
+function messageLine(raw,t=today()){
+ let s=raw.trim().replace(/^[-•]\s*/,'')
+ const dates=s.match(/(?<!\d)\d{1,2}\.\d{1,2}(?:\.\d{4})?(?![.\d])/g)||[]
+ const times=s.match(/(?<!\d)\d{1,2}:\d{2}(?!\d)/g)||[]
+ const relative=s.match(/(?:^|\s)(послезавтра|завтра|сегодня)(?=\s|,|$)/i)
+ if(dates.length+Number(!!relative)>1||times.length>2)fail('В каждой строке оставьте одну дату и один интервал.')
+ let day='',time='',minutes=0
+ if(relative){
+  day=plus(t,['сегодня','завтра','послезавтра'].indexOf(relative[1].toLowerCase()))
+  s=s.replace(relative[0],' ')
+ }
+ if(dates.length){
+  const [dd,mm,year]=dates[0].split('.')
+  const tail='-'+pad(mm)+'-'+pad(dd)
+  let y=year||t.slice(0,4)
+  if(!year&&y+tail<t)y=String(+y+1)
+  day=y+tail
+  if(!dateOK(day))fail('Проверьте дату '+dates[0])
+  s=s.replace(dates[0],' ')
+ }
+ if(times.length){
+  const toMinutes=v=>{
+   const [h,m]=v.split(':').map(Number)
+   if(h>23||m>59)fail('Проверьте время '+v)
+   return h*60+m
+  }
+  const from=toMinutes(times[0])
+  time=pad(Math.floor(from/60))+':'+pad(from%60)
+  if(times.length===2){
+   const range=s.match(/(?:^|\s)(?:с\s+)?\d{1,2}:\d{2}\s*(?:[-–—]|до)\s*\d{1,2}:\d{2}/i)
+   if(!range)fail('Укажите время через тире, например 16:00–17:30.')
+   minutes=toMinutes(times[1])-from
+   if(minutes<1||minutes>480)fail('Допустим один интервал до 8 часов в пределах дня.')
+   s=s.replace(range[0],' ')
+  }else s=s.replace(/(?:^|\s)в\s+(?=\d{1,2}:\d{2})/i,' ').replace(times[0],' ')
+ }
+ const title=s.replace(/\s+/g,' ').replace(/^[,.:\s–—-]+|[,\s–—-]+$/g,'')
+ if(!title||title.length>300)fail('Добавьте название длиной до 300 символов к каждой строке.')
+ return {kind:'event',title,day,time,minutes}
+}
+function messageImport(){
+ dialog('Из сообщения','<p>Вставьте расписание из чата. Одно событие на строку. Обработка происходит на устройстве.</p><label>Текст сообщения<textarea required rows="6" name="text" id="messageDraft" maxlength="4000" placeholder="Завтра 16:00–17:00 Плавание&#10;25.12 в 18:30 Родительское собрание"></textarea></label><small>Поддерживаются ДД.ММ, ДД.ММ.ГГГГ, сегодня, завтра и послезавтра. Без года выбирается ближайшая дата. Проверьте результат перед добавлением.</small>',
+ 'Разобрать',v=>{
+ const lines=v.text.split(/\n/).map(s=>s.trim()).filter(Boolean)
+ if(!lines.length||lines.length>20)fail('Введите от 1 до 20 строк.')
+ const rows=lines.map(s=>messageLine(s))
+ const owners=Object.fromEntries([['','Все'],...db.people.map(p=>[p,p])])
+ dialog('Проверить расписание',rows.map((x,i)=>'<section class="preview"><label class="proposal"><input name="include'+i+'" type="checkbox" checked><span>В календарь · '+(i+1)+'</span></label>'+
+ '<fieldset style="border:0;padding:0;min-width:0">'+field('title'+i,'Название',x.title,'text',true)+
+ '<div class="row">'+field('day'+i,'Дата',x.day,'date',true)+field('time'+i,'Начало',x.time,'time')+'</div>'+
+ '<div class="row"><label>Минуты<input type="number" name="mins'+i+'" value="'+(x.minutes||'')+'" min="1" max="480" placeholder="Без оценки"></label>'+
+ select('owner'+i,'Участник',owners,person)+'</div></fieldset><small class="rowNote"></small></section>').join('')+
+ '<p role="status" id="messageCount"></p><small>При поиске пересечений для записей без длительности учитывается 30 минут. Совпадения по названию, дате, времени и человеку пропускаются.</small>',
+ 'Добавить в календарь',()=>{
+ const {items,warnings}=inspect()
+ if([...form.querySelectorAll('fieldset:not(:disabled) input[name^=title]')].some(x=>!x.value.trim()))fail('Проверьте названия выбранных событий.')
+ if(!items.length)fail('Выберите хотя бы одну новую запись.')
+ if(warnings&&!confirm('Обнаружены пересечения. Добавить события с указанным временем?'))return
+ if(person&&items.some(x=>x.owner&&x.owner!==person))person=''
+ return change([...db.items,...items.map(x=>({...x,id:uuid()}))],'В календарь добавлено · '+items.length)
+ })
+ const form=modal.querySelector('form'),sections=[...form.querySelectorAll('section.preview')]
+ const key=x=>JSON.stringify([x.title.trim().toLowerCase(),x.day,x.time||'',x.owner||''])
+ const existing=db.items.filter(x=>!x.done&&(actionable(x)||x.kind==='kid'))
+ function inspect(){
+  const data=Object.fromEntries(new FormData(form)),seen=new Set(existing.map(key)),items=[]
+  let warnings=0
+  sections.forEach((section,i)=>{
+   const note=section.querySelector('.rowNote')
+   note.textContent=''
+   if(!data['include'+i])return
+   const x={kind:'event',title:data['title'+i].trim(),day:data['day'+i],time:data['time'+i],minutes:Number(data['mins'+i]||0),owner:data['owner'+i]}
+   if(!x.title||!dateOK(x.day)){note.textContent='Уточните название и дату';return}
+   if(seen.has(key(x))){note.textContent='Уже есть · пропустим';return}
+   const clash=existing.concat(items).find(y=>overlaps(x,y))
+   if(clash){warnings++;note.textContent='Пересечение · '+clash.title}
+   items.push(x);seen.add(key(x))
+  })
+  $('#messageCount').textContent='Новых событий · '+items.length+'   Пересечений · '+warnings
+  return {items,warnings}
+ }
+ form.addEventListener('input',()=>{
+  sections.forEach(s=>s.querySelector('fieldset').disabled=!s.querySelector('input[type=checkbox]').checked)
+  inspect()
+ })
+ inspect()
+ })
+}
+
 // Shared navigation, today and week views. No requests or remote fonts.
 const shapes={
  shtab:'M2 10v4m3-7v10m3-12v14m0-7h8m0-7v14m3-12v10m3-7v4',
@@ -1805,7 +2027,7 @@ function highlights(a,t,todo,buy,soon,agenda){
  shortcut('notice:soon','clock','Ближайшие даты',soon.length?countWord(soon.length,'запись','записи','записей'):'Без срочных дат')+
  shortcut('notice:tomorrow',2,'Завтра',numTasks(tomorrow.length))+
  (tip?shortcut('notice:late','bell','Просрочено',numTasks(tip)):'')+'</section></aside>'+
- dayPanel(todo,done,minutes,percent,waiting)+
+ weekSummary(agenda,t)+dayPanel(todo,done,minutes,percent,waiting)+
  '<div class="bar priorityTitle"><h2>'+(db.skin?wording('Фокус'):'Главные дела')+'</h2>'+(total?btn('page:6',done.length+' из '+total,'compactScore',status):'')+tool('new:task',wording('Добавить дело'),'add','pill',true)+'</div>'+
  (todo.length?todo.slice(0,Number(db.limit)||5).map(row).join(''):'<section class="emptyStart"><h3>'+(waiting.length?'Есть дела в ожидании':done.length?'Всё намеченное выполнено':'С чего начнём?')+'</h3><p class="sub">Добавьте одно дело или выберите сценарий на несколько дней.</p>'+btn('template','Выбрать сценарий','pill')+'</section>')+
  fold(todo.slice(Number(db.limit)||5),'Остальные дела')+fold(waiting,'Ожидают предыдущего шага')+
@@ -1847,6 +2069,7 @@ function trialStart(){
  db={theme:false,people:['Я','Алексей','Лена'],projects:[goal],items:[
  route,task('Забрать заказ',0,'16:15','home','Лена',15),task('Прогулка в парке',0,'18:00','self','Я',45,{kind:'event'}),
  task('Купить билеты',1,'10:00','family','Я',20,{after:route.id,project:goal.id}),
+ task('Встреча с тренером',1,'15:40','family','Я',30,{kind:'event'}),
  task('Собрать вещи',3,'','family','',30,{project:goal.id}),
  task('Оплатить интернет',2,'','money','Я',10,{repeat:'month'}),
  task('Разобрать полку',0,'','home','Я',25),

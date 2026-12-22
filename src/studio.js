@@ -95,7 +95,7 @@ function highlights(a,t,todo,buy,soon,agenda){
  shortcut('notice:soon','clock','Ближайшие даты',soon.length?countWord(soon.length,'запись','записи','записей'):'Без срочных дат')+
  shortcut('notice:tomorrow',2,'Завтра',numTasks(tomorrow.length))+
  (tip?shortcut('notice:late','bell','Просрочено',numTasks(tip)):'')+'</section></aside>'+
- dayPanel(todo,done,minutes,percent,waiting)+
+ weekSummary(agenda,t)+dayPanel(todo,done,minutes,percent,waiting)+
  '<div class="bar priorityTitle"><h2>'+(db.skin?wording('Фокус'):'Главные дела')+'</h2>'+(total?btn('page:6',done.length+' из '+total,'compactScore',status):'')+tool('new:task',wording('Добавить дело'),'add','pill',true)+'</div>'+
  (todo.length?todo.slice(0,Number(db.limit)||5).map(row).join(''):'<section class="emptyStart"><h3>'+(waiting.length?'Есть дела в ожидании':done.length?'Всё намеченное выполнено':'С чего начнём?')+'</h3><p class="sub">Добавьте одно дело или выберите сценарий на несколько дней.</p>'+btn('template','Выбрать сценарий','pill')+'</section>')+
  fold(todo.slice(Number(db.limit)||5),'Остальные дела')+fold(waiting,'Ожидают предыдущего шага')+
@@ -137,6 +137,7 @@ function trialStart(){
  db={theme:false,people:['Я','Алексей','Лена'],projects:[goal],items:[
  route,task('Забрать заказ',0,'16:15','home','Лена',15),task('Прогулка в парке',0,'18:00','self','Я',45,{kind:'event'}),
  task('Купить билеты',1,'10:00','family','Я',20,{after:route.id,project:goal.id}),
+ task('Встреча с тренером',1,'15:40','family','Я',30,{kind:'event'}),
  task('Собрать вещи',3,'','family','',30,{project:goal.id}),
  task('Оплатить интернет',2,'','money','Я',10,{repeat:'month'}),
  task('Разобрать полку',0,'','home','Я',25),

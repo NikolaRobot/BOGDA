@@ -1,3 +1,5 @@
+import {draft,draftsEnabled} from './draft.mjs'
+import {rotationAPI} from './rotation.mjs'
 import http from 'node:http'
 import {DatabaseSync,backup} from 'node:sqlite'
 import {readFileSync,mkdirSync} from 'node:fs'
@@ -10,6 +12,20 @@ if(origin!==url.origin||!(origin==='http://localhost:8787'||url.protocol==='http
 const dir=process.env.BOGDA_DATA||'data'
 mkdirSync(dir,{recursive:true,mode:0o700})
 const db=new DatabaseSync(dir+'/family.sqlite')
+async function snapshot(label){
+ const target=dir+'/'+label+'-'+Date.now()+'-'+randomUUID()+'.sqlite'
+ await backup(db,target)
+ const copy=new DatabaseSync(target,{readOnly:true})
+ try{
+  if(copy.prepare('PRAGMA quick_check').get().quick_check!=='ok')throw Error('SQLite snapshot did not pass quick_check')
+ }finally{copy.close()}
+ return target
+}
+// Save the pre-upgrade database before the first schema write on an older installation.
+const hasTable=name=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name)
+if(hasTable('cards')&&!hasTable('availability')&&(!process.argv[2]||process.argv[2]==='local')){
+ console.error('Verified pre-upgrade copy:',await snapshot('before-v28'))
+}
 db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,family TEXT,name TEXT,role TEXT,cred TEXT UNIQUE,pub BLOB,counter INTEGER,UNIQUE(family,name));
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY,family TEXT,role TEXT,expires INTEGER);
@@ -26,7 +42,7 @@ function invite(family,role){
 }
 const cmd=process.argv[2]
 if(cmd==='create'){console.log('New family / owner code (15 min):',invite(randomUUID(),'owner'));process.exit()}
-if(cmd==='backup'){const to=dir+'/backup-'+Date.now()+'.sqlite';await backup(db,to);console.log(to);process.exit()}
+if(cmd==='backup'){console.log(await snapshot('backup'));process.exit()}
 if(cmd==='list'){console.table(all('SELECT id,family,name,role FROM people'));process.exit()}
 if(cmd==='recover'){
  const a=get("SELECT * FROM people WHERE id=? AND role='owner'",process.argv[3]||'')
@@ -56,6 +72,7 @@ function tx(fn){
  db.exec('BEGIN IMMEDIATE')
  try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
 }
+const rotation=rotationAPI({db,run,get,all,tx,check,token})
 async function api(req,res,act,v){
  const sid=hash(('; '+(req.headers.cookie||'')).split('; '+cookie+'=')[1]?.split(';')[0]||'')
  function set(s,ttl){res.setHeader('Set-Cookie',cookie+'='+s+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+ttl+(cookie==='bogda_dev'?'':'; Secure'))}
@@ -92,7 +109,14 @@ async function api(req,res,act,v){
  check(me,401)
  const f=me.family,owner=me.role==='owner'
  if(act==='logout'){run('DELETE FROM sessions WHERE hash=?',sid);set('',0);return {}}
- if(act==='state')return {id:me.id,role:me.role,people:all('SELECT id,name,role FROM people WHERE family=?',f),cards:all('SELECT id,kind,title,day,who,ingredients,done,author,rev FROM cards WHERE family=? ORDER BY rowid DESC',f),comments:all('SELECT card,comments.author,body FROM comments JOIN cards ON cards.id=card WHERE family=? ORDER BY comments.rowid',f)}
+ if(act==='draft'){
+  check(draftsEnabled&&me.role!=='reader',403)
+  check(v.actor===me.id,409)
+  limit('draft:'+me.id,6)
+  return draft(v)
+ }
+ if(act==='state')return {drafts:draftsEnabled,id:me.id,role:me.role,people:all('SELECT id,name,role FROM people WHERE family=?',f),cards:all('SELECT id,kind,title,day,who,ingredients,done,author,rev FROM cards WHERE family=? ORDER BY rowid DESC',f),comments:all('SELECT card,comments.author,body FROM comments JOIN cards ON cards.id=card WHERE family=? ORDER BY comments.rowid',f)}
+ if(['rotation','setAvailability','assignBatch','unassignBatch'].includes(act))return rotation(act,me,v)
  if(act==='roster')return {id:me.id,role:me.role,people:all('SELECT id,name FROM people WHERE family=? AND role<>?',f,'reader')}
  if(act==='batch'||act==='withdraw'){
   check(v.actor===me.id,409)
@@ -180,7 +204,7 @@ async function api(req,res,act,v){
  }else check(false)
  return {}
 }
-const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/weekly.js':'weekly.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
+const files={'/':'../web/index.html','/index.html':'../web/index.html','/sw.js':'../web/sw.js','/icon-192.png':'../web/icon-192.png','/icon-512.png':'../web/icon-512.png','/manifest.webmanifest':'../web/manifest.webmanifest','/family':'family.html','/family.css':'family.css','/family.js':'family.js','/weekly.js':'weekly.js','/rotation.js':'rotation.js','/auth.js':'node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js'}
 const types={js:'text/javascript',css:'text/css',html:'text/html',webmanifest:'application/manifest+json',png:'image/png'}
 const assets=new Map(Object.entries(files).map(([key,path])=>[key,{body:readFileSync(path),type:types[path.split('.').pop()]}]))
 // Only the bundled family server enables direct transfer from the same origin.
@@ -207,9 +231,9 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  for await(const chunk of req){len+=chunk.length;check(len<=65536,413);parts.push(chunk)}
  const result=await api(req,res,act,JSON.parse(Buffer.concat(parts).toString()))
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
- }catch(e){res.writeHead([400,401,403,404,409,413,429].includes(e.status)?e.status:400);res.end('{}')}
+ }catch(e){res.writeHead([400,401,403,404,409,413,429,503].includes(e.status)?e.status:400);res.end('{}')}
 }).listen(8787,'127.0.0.1',()=>{
- console.log('BOGDA 27  '+origin+'/family')
+ console.log('BOGDA 28  '+origin+'/family')
  if(cmd==='local'&&origin==='http://localhost:8787'&&!get('SELECT 1 FROM people')){
   tx(()=>{
    run('DELETE FROM codes')

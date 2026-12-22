@@ -11,6 +11,7 @@ function closeBatch(){
  batchActor=undoId=batchMode=''
 }
 function batchShow(title,html){
+ clearTimeout(timer);$('#msg').textContent=''
  panel.innerHTML='<div class="row"><h2>'+title+'</h2><button id="dismiss" aria-label="Закрыть">×</button></div>'+
  html+'<p role="status" id="batchMessage"></p>'
  $('#dismiss').onclick=()=>{if(!busy)closeBatch()}
@@ -25,6 +26,27 @@ function beginBatch(){
  if(batchMode==='menu')return menuList()
  const help=tab==='buy'?'Один товар в строке.':'Одно дело в строке. Можно указать дату, например 2027-01-15 | Забрать форму.'
  batchShow(tab==='buy'?'Покупки для семьи':'Дела для семьи','<label>'+help+'<textarea id="pasteRows" rows="8" maxlength="15000"></textarea></label><button id="parseRows" class="primary">Проверить список</button>')
+ if(state.drafts){
+  const box=$('#pasteRows'),parse=$('#parseRows')
+  parse.insertAdjacentHTML('beforebegin','<p>Можно отправить только введённый текст в Ollama на компьютере владельца сервера. Не вводите личные сведения. Проверьте результат перед добавлением.</p><button id="extractDraft">Разобрать с ИИ</button><button id="restoreText" hidden>Вернуть исходный текст</button>')
+  const ask=$('#extractDraft'),restore=$('#restoreText')
+  let source
+  restore.onclick=()=>{box.value=source;restore.hidden=true;ask.hidden=false;batchError('')}
+  ask.onclick=()=>run(async()=>{
+   if(!box.value.trim()||box.value.length>3000)return batchError('Введите от 1 до 3000 символов.')
+   source=box.value
+   box.readOnly=parse.disabled=ask.disabled=true
+   batchError('Готовлю черновик…')
+   try{
+    const out=await api('draft',{actor:batchActor,today:date(new Date()),kind:batchKind,text:source})
+    if(!out||!panel.open)return
+    if(!out.rows.length)return batchError('Подходящих строк не найдено. Можно заполнить список вручную.')
+    box.value=out.rows.map(r=>(r.day?r.day+' | ':'')+r.title).join('\n')
+    restore.hidden=false;ask.hidden=true
+    batchError('Черновик ИИ. Проверьте даты, названия и количество. На доске пока ничего не изменилось.')
+   }finally{box.readOnly=parse.disabled=ask.disabled=false}
+  })
+ }
  $('#parseRows').onclick=()=>{
   const lines=$('#pasteRows').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)
   if(!lines.length||lines.length>50)return batchError('Введите от 1 до 50 строк.')

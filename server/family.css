@@ -13,3 +13,12 @@
 #batchMessage:empty{display:none}
 #batchPanel button:disabled{opacity:.6}
 @media(prefers-color-scheme:dark){#batchPanel{background:#2c253c;border-color:#524865}}
+#weeklyPlan{margin-bottom:10px}
+.limits{display:grid;grid-template-columns:minmax(55px,2.6fr) repeat(7,minmax(0,1fr));align-items:center;text-align:center;gap:4px;margin:16px 0;font-size:14px}
+.limits b{text-align:left;overflow-wrap:anywhere}
+.limits span{border-radius:8px;background:#9355cf20;padding:6px 0}
+.availability label{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:8px}
+#batchPanel h3{margin-bottom:0}
+@media(max-width:410px){#batchPanel{padding:14px}.limits{gap:2px}}
+
+#batchPanel [hidden]{display:none!important}

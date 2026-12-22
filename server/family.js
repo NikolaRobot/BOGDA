@@ -15,9 +15,9 @@ function locked(){
  fields.who.innerHTML='';form.reset();$('#join').reset()
 }
 async function api(a,v={}){
- const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(12000)})
+ const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:12000)})
  if(r.status===401){locked();return}
- if(!r.ok)throw Error(({403:'Проверьте приглашение или права доступа.',409:'Имя занято или данные изменились. Закройте окно и обновите доску.',429:'Слишком много запросов. Подождите минуту.',413:'Достигнут лимит записей.'})[r.status]||'Проверьте поля и ключ доступа.')
+ if(!r.ok)throw Error(({503:'Не удалось получить черновик. Исходный текст сохранён. Проверьте Ollama или заполните строки вручную.',403:'Проверьте приглашение или права доступа.',409:'Имя занято или данные изменились. Закройте окно и обновите доску.',429:'Слишком много запросов. Подождите минуту.',413:'Достигнут лимит записей.'})[r.status]||'Проверьте поля и ключ доступа.')
  return r.json()
 }
 async function run(fn){
@@ -74,6 +74,7 @@ function draw(){
  $('#plan').hidden=tab==='team';$('#team').hidden=tab!=='team';$('#admin').hidden=role!=='owner'
  $('#members').innerHTML=people.map(x=>'<p>'+esc(x.name)+' · '+roles[x.role]+(role==='owner'&&x.id!==id?' <button data-remove="'+x.id+'">Отключить</button>':'')+'</p>').join('')
  $('#batchOpen').hidden=read
+ $('#weeklyPlan').hidden=read||tab!=='task'
  $('#batchOpen').textContent=tab==='meal'?'Покупки на 7 дней':'Вставить список'
  $('#compose').hidden=read
  const old=fields.who.value

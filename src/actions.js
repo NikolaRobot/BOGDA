@@ -6,7 +6,7 @@ function dialog(title,body,submit,fn){
 
  modal.setAttribute('aria-label',title);modal.innerHTML='<div class="bar"><h2>'+esc(title)+'</h2>'+btn('close','×','flat','Закрыть')+'</div><form>'+body+'<p class="warn" role="alert" id="err"></p>'+(submit?'<button class="primary">'+esc(submit)+'</button>':'')+'</form>'
  modal.querySelector('form').onsubmit=e=>{e.preventDefault();if(fn)guard(()=>fn(Object.fromEntries(new FormData(e.target))))}
- if(submit&&modal.querySelector('[name=title],#phrase,[name=items],.preview')){
+ if(submit&&modal.querySelector('[name=title],#phrase,#messageDraft,[name=items],.preview')){
  const form=modal.querySelector('form')
  form.oninput=()=>form.dataset.changed='yes'
  if(form.querySelector('.preview'))form.dataset.changed='yes'
@@ -38,7 +38,7 @@ function edit(kind,x={},delegate=false){
  const next=x.id?db.items.map(i=>i.id===x.id?item:i):[...db.items,item]
  if(!canChain(next))fail('Нельзя связывать дело с самим собой или создавать замкнутую цепочку.')
  
- if(!food&&!kid&&item.time&&db.items.some(i=>i.id!==item.id&&!i.done&&actionable(i)&&overlaps(i,item))&&!confirm('В это время есть пересечение с другой записью. Всё равно сохранить?'))return
+ if(!food&&item.time&&db.items.some(i=>i.id!==item.id&&!i.done&&(actionable(i)||i.kind==='kid')&&overlaps(i,item))&&!confirm('В это время есть пересечение с другой записью. Всё равно сохранить?'))return
  if(person&&item.owner!==person)person=''
  return change(next,'Сохранено')
  })
@@ -143,6 +143,10 @@ function act(action){
  if(trial&&['cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
  case 'handoff':return handoff(id)
+ case 'auditWeek':return auditWeek()
+ case 'dayReview':return dayReview(id)
+ case 'ritual':return ritualSetup()
+ case 'school':return messageImport()
  case 'relief':return concierge()
  case 'clusters':return clusterReport()
  case 'clusterAdd':return edit('task',{cluster:clusterNames[+id]})

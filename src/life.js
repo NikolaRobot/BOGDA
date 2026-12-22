@@ -15,8 +15,8 @@ const mins=x=>Number(x.minutes||0)
 function durationText(n){return n>=60?Math.floor(n/60)+' ч'+(n%60?' '+n%60+' мин':''):n+' мин'}
 function spanOf(x){if(!x.time)return null;const a=x.time.split(':').map(Number),start=a[0]*60+a[1];return [start,start+(mins(x)||30)]}
 function overlaps(a,b){
- if(!a.time||!b.time||a.day!==b.day||a.owner&&b.owner&&a.owner!==b.owner)return false
- const A=spanOf(a),B=spanOf(b)
+ if(!a.time||!b.time||!a.day||!b.day||a.owner&&b.owner&&a.owner!==b.owner)return false
+ const A=intervalOf(a),B=intervalOf(b)
  return A[0]<B[1]&&B[0]<A[1]
 }
 function canChain(items){
