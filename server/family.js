@@ -9,6 +9,7 @@ let state,tab='task',day=dates[0],timer,busy=false
 const form=$('#add'),fields=form.elements
 function msg(text){if($('#batchPanel').open){$('#batchMessage').textContent=text;return}clearTimeout(timer);$('#msg').textContent=text;if(text)timer=setTimeout(()=>$('#msg').textContent='',6500)}
 function locked(){
+ window.loginUI?.clear()
  window.accountUI?.reset();window.supportUI?.reset()
  $('#recover').reset();$('#recoverPanel').open=false
  $('#filters').querySelectorAll('input,select').forEach(x=>x.value='')
@@ -23,6 +24,9 @@ function locked(){
 async function api(a,v={}){
  const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:a==='supportDraft'?30000:12000)})
  if(r.status===401){locked();return}
+ if(!r.ok&&r.status===400&&['passwordRegister','passwordReset','changePassword','passwordLogin'].includes(a))throw Error('Проверьте логин и пароль. При создании пароля нужно не менее 15 символов.')
+ if(!r.ok&&r.status===403&&['passwordLogin','passwordRegister','passwordReset','chatLogin','changePassword'].includes(a))throw Error('Проверьте логин, пароль, раздел входа или срок действия кода.')
+ if(!r.ok&&r.status===409&&['passwordRegister','passwordReset','changePassword'].includes(a))throw Error('Логин или имя недоступны. Выберите другое значение.')
  if(!r.ok)throw Error(({422:'Проверьте текст. Семейный фильтр не пропускает это слово или фразу.',503:'Не удалось получить черновик. Повторите позже или заполните строки вручную.',403:'Проверьте приглашение или права доступа.',409:'Имя занято или данные изменились. Закройте окно и обновите доску.',429:'Слишком много запросов. Подождите минуту.',413:'Достигнут лимит записей.'})[r.status]||'Проверьте поля и ключ доступа.')
  return r.json()
 }
@@ -33,10 +37,10 @@ async function run(fn){
 }
 async function auth(register,recover=false){
  if(!window.PublicKeyCredential)throw Error('Откройте адрес в браузере с поддержкой ключей доступа.')
- const o=await api('start',recover?{recover:true,code:$('#recover').elements.code.value.trim()}:register?{register,...Object.fromEntries(new FormData($('#join')))}:{})
+ const o=await api('start',{portal:window.loginUI?.portal,remember:window.loginUI?.remember(),...recover?{recover:true,code:$('#recover').elements.code.value.trim()}:register?{register,...Object.fromEntries(new FormData($('#join')))}:{}})
  const lib=SimpleWebAuthnBrowser
  const answer=await (register?lib.startRegistration:lib.startAuthentication)({optionsJSON:o.options})
- await api('finish',{id:o.id,answer});$('#join').reset();$('#recover').reset();$('#recoverPanel').open=false;await refresh()
+ await api('finish',{id:o.id,answer});window.loginUI?.clear();$('#join').reset();$('#recover').reset();$('#recoverPanel').open=false;await refresh()
 }
 $('#recover').onsubmit=e=>{e.preventDefault();if(confirm('Заменить ключ доступа и отключить все сеансы и ботов?'))run(()=>auth(true,true))}
 $('#login').onclick=()=>run(()=>auth(false))
@@ -46,6 +50,7 @@ $('#refresh').onclick=()=>run(refresh)
 async function refresh(auto=false){
  const data=await api('state')
  if(!data)return
+ if(location.pathname==='/admin'&&!data.staff){location.replace('/family');return}
  if(auto&&dates[0]===date(new Date())&&JSON.stringify(data)===JSON.stringify(state))return tab==='channels'?channelCenter.refresh():briefing()
  if(state&&data.id!==state.id)return location.reload()
  if(auto&&($('#batchPanel').open||$('#accountTools').contains(document.activeElement)))return
@@ -83,9 +88,9 @@ function draw(){
  $('#nav').innerHTML=Object.entries(tabs).filter(([k])=>!state.staff||['support','account'].includes(k)).map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'primary':'')+'"'+(tab===k?' aria-current="page"':'')+'>'+t+'</button>').join('')
  $('#channels').hidden=tab!=='channels'
  $('#accountTools').hidden=tab!=='account';$('#supportTools').hidden=tab!=='support'
- $('#plan').hidden=!['task','meal','buy'].includes(tab);$('#team').hidden=tab!=='team';$('#admin').hidden=role!=='owner'
- $('#members').innerHTML=people.map(x=>'<p>'+esc(x.name)+' · '+roles[x.role]+(role==='owner'&&x.id!==id?' <button data-remove="'+x.id+'">Отключить</button>':'')+'</p>').join('')
- if(tab==='account')window.accountUI?.draw()
+ $('#plan').hidden=!['task','meal','buy'].includes(tab);$('#team').hidden=tab!=='team';$('#admin').hidden=role!=='owner'||!!state.authInfo?.chat
+ $('#members').innerHTML=people.map(x=>'<p>'+esc(x.name)+' · '+roles[x.role]+(role==='owner'&&!state.authInfo?.chat&&x.id!==id?' <button data-remove="'+x.id+'">Отключить</button>':'')+'</p>').join('')
+ if(tab==='account'){window.accountUI?.draw();window.loginUI?.settings()}
  if(tab==='support')window.supportUI?.draw()
  if($('#plan').hidden){$('#cards').textContent='';return}
  $('#quickTools').querySelectorAll('button').forEach((b,i)=>{if(i<2)b.hidden=tab==='buy'})

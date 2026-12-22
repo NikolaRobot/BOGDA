@@ -96,6 +96,15 @@ const channelCenter=(()=>{
     await refresh()
    })
   })
+  if(linked&&enabled&&typeof last[channel].login==='boolean'&&!state.authInfo?.chat){
+   const allowed=last[channel].login
+   explain(allowed?'Вход разрешён. Отправьте /login в личный чат, чтобы получить код на две минуты.':'Вход через чат выключен. Сводки доступны независимо от входа.')
+   button(allowed?'Запретить вход':'Разрешить вход',()=>{
+    if(!confirm(allowed?'Отключить вход и завершить сеансы этого бота?':'Любой, у кого есть доступ к этому чату, сможет открыть семейную доску. Разрешить вход?'))return
+    run(async()=>{if(await api('chatAccess',{actor:state.id,channel,enabled:!allowed}))await refresh()})
+   })
+  }
+  if(state.authInfo?.chat)actions.replaceChildren()
   article.append(actions)
   if(old)old.replaceWith(article)
   else root.append(article)

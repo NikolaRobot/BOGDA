@@ -37,11 +37,18 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   mid=api(member,'state')['id']
   api(owner,'add',title='Футбол',kind='task',who=mid)
   member.click('[data-tab=account]')
+  member.click('#security >> xpath=../summary')
+  member.fill('#security [name=login]','old-profile')
+  for field in ['password','repeat']:member.fill('#security [name='+field+']','temporary sample passphrase')
+  member.click('#security button')
+  member.wait_for_selector('#myLogin',state='attached')
+  assert api(member,'state')['authInfo']['login']=='old-profile'
   member.click('[data-op=recoveryCode]')
   code=member.inner_text('#secretBox code')
   new=enter('',code)
   assert api(new,'state')['id']==mid and api(new,'state')['cards'][0]['who']==mid
   api(member,'state',401)
+  api(member,'passwordLogin',403,login='old-profile',password='temporary sample passphrase')
   api(new,'start',403,recover=True,code=code)
   api(new,'logoutOthers',actor=mid)
   api(new,'setWords',403,actor=mid,words=['тест'])

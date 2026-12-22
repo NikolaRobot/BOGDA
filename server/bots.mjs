@@ -48,11 +48,24 @@ export function botAPI({db,get,run,check,hash,tx,limit,config=configuration(),se
  CREATE TABLE IF NOT EXISTS botcodes(
   channel TEXT, code TEXT UNIQUE, person TEXT REFERENCES people(id) ON DELETE CASCADE,
   expires INTEGER, PRIMARY KEY(channel,person));
+ CREATE TABLE IF NOT EXISTS chat_access(
+  channel TEXT,person TEXT,code TEXT UNIQUE,expires INTEGER,PRIMARY KEY(channel,person),
+  FOREIGN KEY(channel,person) REFERENCES botlinks(channel,person) ON DELETE CASCADE);
  CREATE TABLE IF NOT EXISTS botreceipts(key TEXT PRIMARY KEY, expires INTEGER);
  `)
  function prune(){
   run('DELETE FROM botcodes WHERE expires<=?',Date.now())
   run('DELETE FROM botreceipts WHERE expires<=?',Date.now())
+ }
+ function revokeChat(channel,person){
+  run('DELETE FROM chat_access WHERE channel=? AND person=?',channel,person)
+  if(get("SELECT 1 FROM sqlite_master WHERE name='session_auth'"))run('DELETE FROM sessions WHERE person=? AND hash IN (SELECT sid FROM session_auth WHERE method=?)',person,channel)
+ }
+ function consume(code){
+  const row=get('SELECT channel,person FROM chat_access WHERE code=? AND expires>?',hash(code),Date.now())
+  check(row&&config[row.channel].enabled,403)
+  run('UPDATE chat_access SET code=NULL,expires=NULL WHERE channel=? AND person=?',row.channel,row.person)
+  return row
  }
  function summary(me){
   const n=kind=>get("SELECT count(*) AS n FROM cards WHERE family=? AND done=0 AND kind=? AND (who='' OR who IS NULL OR who=?)",me.family,kind,me.id).n
@@ -61,10 +74,19 @@ export function botAPI({db,get,run,check,hash,tx,limit,config=configuration(),se
  function api(act,me,v){
   check(v.actor===me.id,409)
   const linked=channel=>!!get('SELECT 1 FROM botlinks WHERE channel=? AND person=?',channel,me.id)
-  if(act==='channels')return {preview:summary(me),...Object.fromEntries(providers.map(c=>[c,{enabled:config[c].enabled,linked:linked(c),url:config[c].url}]))}
+  if(act==='channels')return {preview:summary(me),...Object.fromEntries(providers.map(c=>[c,{enabled:config[c].enabled,linked:linked(c),login:!!get('SELECT 1 FROM chat_access WHERE channel=? AND person=?',c,me.id),url:config[c].url}]))}
   const c=v.channel
   check(providers.includes(c))
+  if(act==='chatAccess')return tx(()=>{
+   check(typeof v.enabled==='boolean'&&linked(c),409)
+   if(v.enabled){
+    check(config[c].enabled,503)
+    run('INSERT OR IGNORE INTO chat_access(channel,person) VALUES(?,?)',c,me.id)
+   }else revokeChat(c,me.id)
+   return {}
+  })
   if(act==='unlink')return tx(()=>{
+   revokeChat(c,me.id)
    for(const t of ['botlinks','botcodes'])run('DELETE FROM '+t+' WHERE channel=? AND person=?',c,me.id)
    return {}
   })
@@ -92,8 +114,13 @@ export function botAPI({db,get,run,check,hash,tx,limit,config=configuration(),se
    const match=msg.text.match(/^\/link ([a-f0-9]{24})$/)
    let answer='Войдите на семейную доску и отправьте /link с кодом. Команда /plan покажет сводку, /stop отключит связь.'
    if(msg.text==='/stop'){
+    if(me)revokeChat(c,me.id)
     run('DELETE FROM botlinks WHERE channel=? AND peer=?',c,peer)
     answer='Связь отключена.'
+   }else if(me&&msg.text==='/login'){
+    const code=randomBytes(16).toString('base64url')
+    const result=run('UPDATE chat_access SET code=?,expires=? WHERE channel=? AND person=?',hash(code),Date.now()+120000,c,me.id)
+    answer=result.changes?'Код для входа в BOGDA на 2 минуты. Никому его не сообщайте.\n'+code:'Сначала разрешите вход через этот чат на вкладке «Связи».'
    }else if(match){
     const link=get('SELECT person FROM botcodes WHERE channel=? AND code=? AND expires>?',c,hash(match[1]),Date.now())
     if(me)answer='Чат уже подключён. Для смены профиля отправьте /stop.'
@@ -113,5 +140,5 @@ export function botAPI({db,get,run,check,hash,tx,limit,config=configuration(),se
    check(false,503)
   }
  }
- return {api,authorize,hook,prune}
+ return {api,authorize,hook,prune,consume}
 }

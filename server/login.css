@@ -1,0 +1,18 @@
+#auth{max-width:520px;margin:18px auto;padding:clamp(16px,4vw,32px)}
+#auth h2{font-size:clamp(24px,5vw,30px);letter-spacing:-.035em}
+#auth a{color:#6336a2;text-decoration:underline;text-underline-offset:4px}
+#auth form,#auth label:not([hidden]),#security label{display:block;margin-block:10px}
+#auth input,#auth select,#auth button,#security input{width:100%;min-height:46px}
+#auth input,#auth select,#security input{margin:6px 0}
+#auth .remember:not([hidden]){display:flex;align-items:center;gap:10px;font-size:14px}
+#auth #remember{width:21px;min-height:21px;accent-color:#6239a6;flex:none}
+#auth fieldset{margin:0;padding:0;border:none;min-width:0}
+#auth details{padding:6px 0}
+#auth .fine,#security .fine{font-size:14px}
+#auth .loginLinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-block:12px}
+#auth button:disabled{opacity:.65;cursor:progress}
+#auth h3{border-top:1px solid #8884;padding-top:20px}
+#auth [hidden]{display:none}
+@media(prefers-color-scheme:dark){#auth a{color:#e1c6ff}}
+#auth #login{background:#ede6f9;color:#38205d;border-color:#c2addf}
+@media(prefers-color-scheme:dark){#auth #login{background:#403452;color:#fff;border-color:#8a77a3}}

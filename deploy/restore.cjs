@@ -15,7 +15,7 @@ async function restore() {
       if (db.prepare('PRAGMA quick_check').get().quick_check !== 'ok') throw Error('Ошибка проверки SQLite')
       db.exec('DELETE FROM sessions; DELETE FROM codes;')
       // A restored snapshot must never resurrect a disconnected account.
-      for (const table of ['botcodes', 'botlinks', 'recovery']) {
+      for (const table of ['botcodes', 'botlinks', 'recovery', 'chat_access']) {
         if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table)) {
           db.exec('DELETE FROM ' + table)
         }
