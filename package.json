@@ -1,1 +1,1 @@
-{"private":true,"name":"bogda","version":"30.0.0","devDependencies":{"@electric-sql/pglite":"0.6.3","@resvg/resvg-js":"2.6.2","axe-core":"4.14.1"}}
+{"private":true,"name":"bogda","version":"31.0.0","devDependencies":{"@electric-sql/pglite":"0.6.3","@resvg/resvg-js":"2.6.2","axe-core":"4.14.1"}}

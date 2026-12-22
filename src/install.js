@@ -17,7 +17,7 @@ async function installInfo(){
  }
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
  const text=standalone?'Окно приложения уже открыто.':'В Chrome или Edge откройте меню браузера и выберите установку приложения. На iPhone в Safari откройте меню «Поделиться» и выберите «На экран Домой». Доступность установки зависит от браузера.'
- dialog('BOGDA · 30 RC2','<p>'+text+'</p><p id="installState" role="status">Проверяю автономный режим…</p><p>Сохраните резервную копию через «Ещё». Установка иконки не переносит записи с другого устройства. Для общей доски нужно подключение к семейному серверу.</p>')
+ dialog('BOGDA · 31 RC3','<p>'+text+'</p><p id="installState" role="status">Проверяю автономный режим…</p><p>Сохраните резервную копию через «Ещё». Установка иконки не переносит записи с другого устройства. Для общей доски нужно подключение к семейному серверу.</p>')
  let ready=false
  try{
   const url=new URL('./index.html',location.href)

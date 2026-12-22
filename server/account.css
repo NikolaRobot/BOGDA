@@ -1,0 +1,21 @@
+#quickTools,#filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#filters input{flex:2 1 160px;width:auto}
+#filters select{flex:1 1 125px}
+#quickTools button{font-size:15px}
+#accountTools button{margin:4px 0}
+#secretBox:not(:empty){padding:14px;background:#eadffa;color:#34204b;border-radius:16px;margin:12px 0}
+#secretBox code{display:block;margin:12px 0;font-size:17px;user-select:all;overflow-wrap:anywhere}
+#matches:empty{display:none}
+#auth h3,#accountTools h3{margin:24px 0 10px}
+#auth button.primary{width:100%}
+#accountTools form{border-top:1px solid #89729e55;padding-top:14px}
+#nav{margin:16px 0;gap:6px}
+#nav button{flex:1 1 95px}
+#nav button[aria-current]{box-shadow:0 5px 14px #6032ab30}
+:focus-visible{outline:3px solid #477ded;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ button{transition:transform .15s,background-color .2s}
+ button:active{transform:scale(.97)}
+ #auth:not([hidden]),#accountTools:not([hidden]),#supportTools:not([hidden]){animation:appear .24s ease-out}
+ @keyframes appear{from{opacity:.5;transform:translateY(5px)}}
+}

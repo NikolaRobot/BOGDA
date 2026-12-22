@@ -38,6 +38,10 @@ with TemporaryDirectory() as target, sync_playwright() as pw:
     page.locator('#levels button').last.click()
     assert 'покупки' in page.locator('#lesson').inner_text()
     assert not page.locator('#open-family').is_visible()
+    page.locator('a[href$="#year"]').click()
+    page.wait_for_selector('#annual')
+    assert page.locator('.yearIdea').count() == 240
+    page.goto(address)
     page.locator('a[href$="#demo"]').last.click()
     page.wait_for_selector('nav button')
     assert page.url.endswith('/app/index.html')

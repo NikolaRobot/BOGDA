@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-0r/mrPauVkwgp29bYZSA6RdmIcRV3Xg2/UITzikA6vU='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-F8bvqlk8x630ZrL8QDd7d1viM9TX4IeL52+327ns5I0='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Семейный ежедневник BOGDA. Календарь, планы и покупки на вашем устройстве."><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#211439"><link rel="apple-touch-icon" href="./icon-192.png"><title>BOGDA — Семья в своём ритме</title>
 <style>
 *{box-sizing:border-box}
@@ -411,6 +411,44 @@ dialog .handoffList label[hidden]{display:none}
  .horizon h2{font-size:16px}
  .horizon .bar{gap:4px}
 }
+.quickChips,.profileIcons{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.quickChips button,.profileIcons button{font-size:1rem;line-height:1.35;min-width:44px;min-height:44px;padding:7px 10px;border-radius:14px;overflow-wrap:anywhere;white-space:normal;max-width:100%}
+.profileIcons button{font-size:1.25rem}
+.quickChips [aria-pressed=true],.profileIcons [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--soft)}
+.quickPreview fieldset,.childDetails{padding:0;border:0;margin:0;min-width:0}
+.childDetails legend{font-weight:700;margin-top:16px}
+.quickPreview fieldset:disabled{opacity:.65}
+.quickNote:not(:empty){display:block;color:var(--warn);margin:10px 0}
+.memberLine{flex-wrap:wrap}
+.memberLine .grow{min-width:5em}
+.queryTools,.kidDeck{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.queryTools label,.kidDeck section{min-width:0;overflow-wrap:anywhere}
+.queryTools select{max-width:100%}
+.kidDeck section{background:linear-gradient(125deg,var(--soft),var(--card) 80%);border:1px solid var(--line)}
+@media(prefers-reduced-motion:no-preference){
+ .quickChips button,.kidDeck button,.profileIcons button{transition:transform .16s ease,background-color .16s ease}
+ .quickChips button:active,.kidDeck button:active,.profileIcons button:active{transform:scale(.95)}
+ .quickPreview,.kidDeck section{animation:personalAppear .18s ease-out}
+ @keyframes personalAppear{from{opacity:.4;transform:translateY(5px)}}
+}
+dialog:has(#annual){width:min(96vw,680px)}
+#annual{overflow-wrap:anywhere}
+#annual .yearTools{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+#annual label{min-width:0}
+#annual #yFound{margin-top:14px}
+#annual h3{font-size:1.05em;margin:22px 0 6px}
+#annual .yearIdea{display:flex;align-items:center;gap:14px;padding:12px;cursor:pointer;color:var(--ink);font-size:1em;background:var(--paper);border-radius:16px;margin:6px 0}
+#annual .yearIdea:has(:checked){background:var(--soft);outline:1px solid var(--accent)}
+#annual input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--hot)}
+#annual .yearDock{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-20px;margin-top:8px;background:var(--card);padding:12px 0;border-top:1px solid var(--line)}
+#annual :disabled{opacity:.58;cursor:not-allowed}
+#annual #yDensity{display:flex;gap:6px;flex-wrap:wrap}
+#annual #yDensity span{padding:7px 12px;border-radius:12px;background:var(--soft);font-size:.9em}
+#annual #yDates section:has(.warn){border-color:var(--warn)}
+#annual #yDates section label{margin:6px 0}
+#annual [hidden]{display:none}
+#annual #yDates input,#annual .yearIdea{scroll-margin-bottom:130px}
+#annual #yearSchedule>p{margin:12px 0}
 </style>
 </head><body><header><strong><span class="wordmark">BOGDA<small>Семья в своём ритме</small></span></strong><div id="tools"></div></header>
 <div id="demoBar" aria-live="polite" hidden></div><main></main><nav hidden aria-label="Разделы"></nav><dialog aria-modal="true"></dialog><div id="toast" role="status" hidden></div>
@@ -903,19 +941,18 @@ function render(){
  case 0:h+=highlights(a,t,todo,buy,soon,agenda);break
  case 1:{const tasks=agenda.filter(x=>x.kind!=='kid'&&(!goalFilter||x.project===goalFilter))
  h+=(goalFilter?'<div class="bar"><strong>'+esc(projectName(goalFilter))+'</strong>'+btn('goalclear','Все дела','pill')+'</div>':'')+
- head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('handoff:task','Для семьи','pill')+btn('page:7','Цели и сценарии','pill')+select('areaFilter','Сфера жизни',Object.assign({'all':'Все сферы'},Object.fromEntries(Object.entries(areas).filter(([key])=>key))),areaFilter||'all')+'<input aria-label="Поиск" id="search" type="search" placeholder="Найти по названию, заметке или имени" value="'+esc(query)+'"><div id="results"></div>'
+ btn('capture','Быстрая запись','pill')+head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('handoff:task','Для семьи','pill')+btn('page:7','Цели и сценарии','pill')+taskSearch()
  main.innerHTML=h
- function results(){const f=tasks.filter(x=>(!areaFilter||areaFilter==='all'||(x.area||'')===areaFilter)&&[x.title,x.owner,x.note,x.cluster,zoneName(x),projectName(x.project)].join(' ').toLowerCase().includes(query.toLowerCase()));$('#results').innerHTML=list(f.filter(x=>!x.done&&!blocked(x)),'Нет готовых дел')+fold(f.filter(blocked),'Ожидают предыдущий шаг')+fold(f.filter(x=>x.done),'Завершено')}
- $('[name=areaFilter]').onchange=e=>{areaFilter=e.target.value||'all';results()};$('#search').oninput=e=>{query=e.target.value;results()};results();return}
- case 2:h+=planView([...agenda,...stock]);break
+ bindSearch(tasks);return}
+ case 2:h+=btn('year','План на год','pill')+planView([...agenda,...stock]);break
  case 3:h+=head('Список','new:buy','+ Купить')+'<form id="groceries" class="row"><input maxlength="200" required aria-label="Новый продукт" placeholder="Добавить продукт…" autocomplete="off"><button class="primary">Добавить</button></form><div class="wrap">'+btn('batch','Добавить списком','pill')+btn('handoff:buy','Для семьи','pill')+btn('share:shopping','Поделиться')+'</div>'+list(buy.filter(x=>!x.done),'Список покупок пуст')+fold(buy.filter(x=>x.done),'Куплено')+head('Запасы','new:stock','+ Продукт')+'<p class="sub">Нажмите на купленное, чтобы перенести в запасы. Минус убирает использованный продукт.</p>'+list(stock)+recipes(stock);break
- case 4:h+=head('По детям','new:kid','+ Запись')
+ case 4:h+=head('По детям','new:kid','+ Запись')+childrenOverview()
  if(!kids.length)h+='<section>Сохраните расписание, размеры или идею подарка. Записи с датой попадут в календарь.</section>'
  for(const child of new Set(kids.map(x=>x.child)))h+='<h2>'+esc(child)+'</h2>'+list(kids.filter(x=>x.child===child));break
  case 6:h+=insights();break
  case 7:h+=goalPage();break
  case 8:h+=connections();break
- case 5:h+=extraMenu()+(document.querySelector('link[rel="manifest"]')?btn('install','Установка и работа без сети','pill'):'')+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar"><span class="grow">'+esc(p)+'</span>'+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
+ case 5:h+=extraMenu()+(document.querySelector('link[rel="manifest"]')?btn('install','Установка и работа без сети','pill'):'')+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar memberLine"><span class="grow">'+esc(p)+'</span>'+btn('profile:'+i,'Профиль','pill')+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
  }
  main.innerHTML=h
  if(view===3)$('#groceries').onsubmit=e=>{
@@ -954,7 +991,7 @@ function dialog(title,body,submit,fn){
 }
 function edit(kind,x={},delegate=false){
  const food=['buy','stock'].includes(kind),kid=kind==='kid',people=Object.assign(Object.create(null),{'':'Все'},choices(db.people))
- const html=(kid?field('child','Имя или псевдоним',x.child,'text',true)+select('category','Раздел',choices(['Школа','Кружки','Визит','Прививки','Размеры','День рождения','Подарки','Другое']),x.category):'')+
+ const html=(kid?childFields(x):'')+
  field('title',food?'Продукт':'Название',x.title,'text',true)+(food?field('qty','Количество',x.qty):'')+
  (kind==='buy'?'':field('day',food?'Годен до':'Дата',x.day??(food||kid?'':kind==='event'?day:today()),'date',!food&&!kid))+
  (food?'':'<div class="row">'+field('time','Время',x.time,'time')+(kid?'':select('repeat','Повтор',{'0':'Нет','1':'Каждый день','7':'Раз в неделю','work':'По будням','month':'Раз в месяц','year':'Раз в год'},x.repeat))+'</div>')+
@@ -978,6 +1015,8 @@ function edit(kind,x={},delegate=false){
  if(person&&item.owner!==person)person=''
  return change(next,'Сохранено')
  })
+ smartEdit()
+ if(kid)childSuggestions()
 }
 function parse(text,base=today()){
  let s=text.trim(),day=base,time=''
@@ -1011,26 +1050,6 @@ function parse(text,base=today()){
  }
  return s.split(/;|\n|\s+и\s+(?=(?:купить|записать|забрать|сделать|позвонить|оплатить|заказать|сходить|проверить|отвезти|заплатить)\s)/i).map(s=>s.replace(/^[\s,]+|[\s,.]+$/g,'')).filter(Boolean).map(title=>({kind:'task',title,day,time,owner:person,id:uuid()}))
 }
-function capture(){
- dialog('Быстрая запись','<label>Одно или несколько дел<textarea required name="text" id="phrase" rows="4" maxlength="900" placeholder="Завтра в 15:00 купить молоко и записать Машу к стоматологу"></textarea></label>'+btn('voice','Диктовать','pill')+'<p class="sub">Можно написать «Через 2 дня в 7 вечера» или «25.12 в 18:30». Разделяйте дела точкой с запятой. Распознавание речи может отправить звук сервису браузера.</p>','Проверить',v=>{
- const a=v.text.split(/[;\n]/).flatMap(s=>parse(s))
- if(!a.length||a.length>20||a.some(x=>x.title.length>300))fail('Введите от 1 до 20 дел, каждое до 300 символов')
- dialog('Проверьте дела',a.map((x,i)=>'<div class="preview">'+select('kind'+i,'Куда добавить',{task:'Задачи',event:'Календарь',buy:'Список покупок'},'task')+field('title'+i,'Дело '+(i+1),x.title,'text',true)+'<div class="row">'+field(i?'day'+i:'day','Дата',x.day,'date',true)+field(i?'time'+i:'time','Время',x.time,'time')+'</div></div>').join(''),'Добавить',w=>{
- if(a.some((x,i)=>!w['title'+i].trim()))fail('Пустое название')
- const items=a.map((x,i)=>{
- const kind=w['kind'+i],title=w['title'+i].trim()
- if(kind==='buy')return {kind,id:x.id,owner:x.owner,title:title.replace(/^купить\s+/i,'')}
- return {...x,kind,title,day:w[i?'day'+i:'day'],time:w[i?'time'+i:'time']}
- })
- return change([...db.items,...items],'Добавлено записей — '+a.length)
- })
- for(const sel of modal.querySelectorAll('select'))sel.onchange=()=>{
- const r=sel.closest('.preview').querySelector('.row')
- r.hidden=sel.value==='buy'
- r.querySelectorAll('input').forEach(input=>input.disabled=r.hidden)
- }
- })
-}
 function toggle(items,x,t=today()){
  if(!x.done&&x.after&&items.some(i=>i.id===x.after&&!i.done))fail('Сначала завершите предыдущий шаг.')
  
@@ -1043,14 +1062,6 @@ function toggle(items,x,t=today()){
  a.push({...x,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
  }
  return a
-}
-function member(delegate){
- dialog('Новый участник',field('name','Имя или роль','','text',true),'Добавить',async v=>{
- const n=v.name.trim()
- if(!n||n.length>40||db.people.includes(n)||n==='Все')fail('Укажите уникальное имя до 40 символов')
- await commit({...db,people:[...db.people,n]})
- if(delegate)edit('task',{owner:n},true)
- })
 }
 function ics(){
  const clean=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
@@ -1114,18 +1125,25 @@ function act(action){
  case 'agenda':view=2;day=id;calendarMode='week';if(!weekBase||day<weekBase||day>plus(weekBase,6))weekBase=today();render();$('#d'+day)?.scrollIntoView({block:'center'});return
  case 'close':if(discardAllowed())modal.close();return
  case 'lock':if(trial&&!confirm('Выйти из деморежима? Пробные записи будут удалены.'))return;window.speechSynthesis?.cancel();document.body.hidden=true;return location.reload()
- case 'page':modal.close();goalFilter='';if(+id===0)weekBase='';view=+id;query='';areaFilter='';render();scrollTo(0,0);return
+ case 'resetTasks':query=areaFilter=sortChoice=taskState=person='';return render()
+ case 'page':sortChoice=taskState='';modal.close();goalFilter='';if(+id===0)weekBase='';view=+id;query='';areaFilter='';render();scrollTo(0,0);return
  case 'person':person=['',...db.people][+id];return render()
  case 'large':return commit({...db,large:!db.large})
  case 'themebar':case 'theme':return commit({...db,theme:!db.theme})
  case 'new':return edit(id)
  case 'edit':return edit(x.kind,x)
  case 'delegate':return db.people.length<2?member(true):edit('task',{},true)
+ case 'year':return yearPlanner()
+ case 'settings':return preferences()
  case 'member':return member(false)
+ case 'childProfile':return member(false,'','Ребёнок')
+ case 'profile':return member(false,db.people[+id])
+ case 'childEntry':return edit('kid',{child:db.people[+id]})
+ case 'childBirthday':return birthday(db.people[+id])
  case 'remove':{
  const n=db.people[+id]
  if(db.items.some(i=>i.owner===n)||db.people.length===1)fail('Сначала переназначьте дела и оставьте хотя бы одного участника')
- if(confirm('Удалить участника '+n+'?'))return commit({...db,people:db.people.filter(p=>p!==n)})
+ if(confirm('Удалить участника '+n+'?'))return commit({...db,people:db.people.filter(p=>p!==n),profiles:profiles().filter(p=>p.name!==n)})
  return}
  case 'delete':case 'use':return deleteItem(x)
  case 'move':return edit(x.kind==='buy'?'stock':'buy',{...x,done:false,completed:'',day:''})
@@ -1247,6 +1265,7 @@ addEventListener('pageshow',e=>{if(e.persisted&&db)location.reload()})
 function dateOK(s){return typeof s==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&iso(date(s))===s}
 function valid(d){
  if(!d||!Array.isArray(d.items)||!Array.isArray(d.people)||!d.people.length||!d.people.every(p=>typeof p==='string'&&p.trim()&&p.length<=40))return false
+ if(!validProfiles(d))return false
  if(d.skin!==undefined&&!['','shtab','project','orchestra'].includes(d.skin))return false
  if(d.limit!==undefined&&!['1','3','5'].includes(d.limit))return false
  if(d.capacity!==undefined&&!['0','30','60','120','240','480'].includes(d.capacity))return false
@@ -1255,7 +1274,7 @@ function valid(d){
  if(new Set(d.items.map(i=>i.id)).size!==d.items.length)return false
  if(!d.items.every(x=>x&&(!x.anchor||dateOK(x.anchor))&&['task','event','buy','stock','kid'].includes(x.kind)&&typeof x.id==='string'&&/^[a-f0-9-]{36}$/.test(x.id)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=300&&
  (!taskKinds.includes(x.kind)&&!x.day||dateOK(x.day))&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&(!x.repeat||['0','1','7','month','year','work'].includes(x.repeat))&&
- ['time','note','qty','category','child','completed','owner','previous','project','after','area'].every(k=>x[k]===undefined||typeof x[k]==='string')&&
+ ['time','note','qty','category','child','birthdayFor','completed','owner','previous','project','after','area'].every(k=>x[k]===undefined||typeof x[k]==='string')&&
  (x.minutes===undefined||Number.isInteger(x.minutes)&&x.minutes>=0&&x.minutes<=480)))return false
  const pp=d.projects||[]
  if(!Array.isArray(pp)||!pp.every(p=>p&&typeof p.id==='string'&&/^[a-f0-9-]{36}$/.test(p.id)&&typeof p.title==='string'&&!!p.title.trim()&&p.title.length<=100&&(!p.day||dateOK(p.day))&&typeof p.note==='string')||new Set(pp.map(p=>p.id)).size!==pp.length)return false
@@ -1413,7 +1432,7 @@ function reflection(){
  dialog('Заметка недели','<label>Что упростить на следующей неделе?<textarea name="reflection" rows="4" maxlength="1000">'+esc(db.reflection)+'</textarea></label>','Сохранить',v=>commit({...db,reflection:v.reflection}))
 }
 function extraMenu(){
- return '<div class="hub">'+hubCard('family','users','Вместе','Семейная доска и меню')+hubCard('page:4','users','Дети','Школа, секции, даты')+hubCard('page:7','goals','Цели','Проекты и шаги')+hubCard('page:6','chart','Ритм','Нагрузка и итоги')+hubCard('page:8','connect','Подключения','Сервисы и умный дом')+'</div>'
+ return '<div class="hub">'+hubCard('settings','connect','Настройки','Вид, текст, время и сортировка')+hubCard('year','chart','План на год','Выбрать сценарии для календаря')+hubCard('family','users','Вместе','Семейная доска и меню')+hubCard('page:4','users','Дети','Школа, секции, даты')+hubCard('page:7','goals','Цели','Проекты и шаги')+hubCard('page:6','chart','Ритм','Нагрузка и итоги')+hubCard('page:8','connect','Подключения','Сервисы и умный дом')+'</div>'
 }
 const glyphs={users:'M4 21v-2a7 7 0 0 1 14 0v2M16 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M22 21v-2a6 6 0 0 0-3-5',goals:'M3 21V3m1 1h15l-4 5 4 5H4',chart:'M3 3v18h18M8 16v-4m5 4V7m5 9V4',connect:'M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0m-6-2 6-6'}
 function hubCard(act,icon,title,sub){return '<button data-act="'+act+'" class="hubcard"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round"><path d="'+glyphs[icon]+'"/></svg><span><strong>'+title+'</strong><small>'+sub+'</small></span></button>'}
@@ -1957,7 +1976,7 @@ async function installInfo(){
  }
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone
  const text=standalone?'Окно приложения уже открыто.':'В Chrome или Edge откройте меню браузера и выберите установку приложения. На iPhone в Safari откройте меню «Поделиться» и выберите «На экран Домой». Доступность установки зависит от браузера.'
- dialog('BOGDA · 30 RC2','<p>'+text+'</p><p id="installState" role="status">Проверяю автономный режим…</p><p>Сохраните резервную копию через «Ещё». Установка иконки не переносит записи с другого устройства. Для общей доски нужно подключение к семейному серверу.</p>')
+ dialog('BOGDA · 31 RC3','<p>'+text+'</p><p id="installState" role="status">Проверяю автономный режим…</p><p>Сохраните резервную копию через «Ещё». Установка иконки не переносит записи с другого устройства. Для общей доски нужно подключение к семейному серверу.</p>')
  let ready=false
  try{
   const url=new URL('./index.html',location.href)
@@ -2332,6 +2351,699 @@ $('#icalfile').onchange=async e=>{
  importCalendar(await f.text())
 }
 
+// All suggestions are local. Only the checked, reviewed rows reach the diary.
+const quickNorm=s=>String(s).toLowerCase().replaceAll('ё','е').trim().replace(/\s+/g,' ')
+const iconsForTitle=[['⭐','Важно'],['📞','Звонок'],['🏠','Дом'],['🎒','Школа'],['🛒','Покупки'],['⚽','Спорт'],['🎁','Подарок'],['❤️','Семья']]
+function insertAt(input,text){
+ const start=input.selectionStart,end=input.selectionEnd
+ const left=input.value.slice(0,start),right=input.value.slice(end)
+ const value=(left&&!/\s$/.test(left)?' ':'')+text+(!right||!/^\s/.test(right)?' ':'')
+ if(left.length+value.length+right.length>input.maxLength)return error('Недостаточно места для вставки')
+ input.setRangeText(value,start,end,'end')
+ input.focus()
+ input.dispatchEvent(new Event('input',{bubbles:true}))
+}
+function shortcuts(input,options){
+ const bar=document.createElement('div')
+ bar.className='quickChips'
+ input.closest('label').after(bar)
+ for(const [label,action] of options){
+  const b=document.createElement('button')
+  b.type='button';b.className='pill';b.textContent=label
+  b.onclick=()=>typeof action==='function'?action():insertAt(input,action)
+  bar.append(b)
+ }
+ return bar
+}
+function smartEdit(){
+ const fields=modal.querySelector('form').elements
+ const title=fields.namedItem('title'),when=fields.namedItem('day')
+ const bar=shortcuts(title,[])
+ for(const [emoji,meaning] of iconsForTitle){
+  const b=document.createElement('button')
+  b.type='button';b.textContent=emoji;b.title=meaning;b.setAttribute('aria-label','Вставить значок · '+meaning)
+  b.onclick=()=>insertAt(title,emoji)
+  bar.append(b)
+ }
+ if(when){
+  const items=[['Сегодня',0],['Завтра',1],['Через неделю',7]]
+  const choose=n=>{when.value=plus(today(),n);when.dispatchEvent(new Event('input',{bubbles:true}))}
+  const dates=shortcuts(when,items.map(([label,n])=>[label,()=>choose(n)]))
+  const update=()=>items.forEach(([,n],i)=>dates.children[i].setAttribute('aria-pressed',String(when.value===plus(today(),n))))
+  when.addEventListener('input',update);update()
+ }
+}
+function quickDraft(text){
+ const lines=text.split(/[;\n]/).map(s=>s.trim().replace(/^(?:[-•]|\d+[.)])\s+/,'')).filter(Boolean)
+ return lines.flatMap(line=>{
+  let owner=person
+  const name=db.people.slice().sort((a,b)=>b.length-a.length).find(n=>{
+   const prefix='@'+n.toLowerCase()
+   return line.toLowerCase().startsWith(prefix)&&/^[\s,:]/.test(line.slice(prefix.length))
+  })
+  if(name){owner=name;line=line.slice(name.length+1).replace(/^[\s,:]+/,'')}
+  if(/(?:^|\s)(?:(?:2[4-9]|[3-9]\d):[0-9]{2}|\d{1,2}:[6-9]\d)(?=\s|,|$)/.test(line))fail('Проверьте время. Пример — 18:30.')
+  const untimedBuy=/^(?:купить|покупки|🛒)[:\s]+/i.test(line)&&
+   !/(?:^|\s)(?:в\s+\d|\d{1,2}:\d{2}|завтра|сегодня|послезавтра|через\s+\d|\d{1,2}\.\d{1,2}(?=\s|$)|(?:во?\s+)?(?:понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье))/i.test(line)&&
+   !/\sи\s+(?:записать|забрать|сделать|позвонить|оплатить|заказать|сходить|проверить|отвезти|заплатить)\s/i.test(line)
+  if(untimedBuy){
+   const products=line.replace(/^(?:купить|покупки|🛒)[:\s]+/i,'').split(/(?<!\d),|,(?!\d)/).map(x=>x.trim()).filter(Boolean)
+   if(!products.length)fail('Укажите, что купить.')
+   return products.map(s=>{
+    const match=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?\s*(?:г|кг|шт|мл|л|уп|пачки|упаковки)\.?)$/i)
+    return {kind:'buy',id:uuid(),title:match?match[1]:s,qty:match?match[2]:'',owner,day:today(),time:''}
+   })
+  }
+  const rows=parse(line)
+  if(!rows.length)fail('Добавьте название к каждой дате или времени.')
+  return rows.map(x=>{
+   const event=/^(?:встреча|приём|прием|собрание|тренировка|урок|концерт|плавание|📅)(?=\s|,|$)/i.test(x.title)
+   return {...x,kind:event?'event':'task',owner}
+  })
+ })
+}
+function capture(){
+ dialog('Быстрая запись','<label>Одно или несколько дел<textarea required name="text" id="phrase" rows="4" maxlength="900" placeholder="Завтра в 15:00 тренировка&#10;Купить молоко 1 л, хлеб"></textarea></label>'+
+ '<small>Одна запись на строку. В списке «Купить» разделяйте продукты запятыми. Для назначения начните строку с @имени.</small>'+
+ '<p id="quickCount" role="status"></p>'+btn('voice','Диктовать','pill')+'<p class="sub">Можно написать «Через 2 дня в 7 вечера» или «25.12 в 18:30». Распознавание речи может отправить звук сервису браузера.</p>','Проверить',v=>{
+ const a=quickDraft(v.text)
+ if(!a.length||a.length>20||a.some(x=>x.title.length>300))fail('Введите от 1 до 20 записей, название до 300 символов.')
+ reviewQuick(a)
+ })
+ const input=$('#phrase')
+ function newLine(s){
+  if(input.value.length+s.length+2>input.maxLength)return error('Недостаточно места для вставки')
+  input.value+=(input.value&&!input.value.endsWith('\n')?'\n':'')+s+' '
+  input.focus();input.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+ shortcuts(input,[['Завтра','Завтра'],['Вечером','в 19:00'],['🛒 Купить',()=>newLine('Купить')],['📅 Встреча',()=>newLine('Встреча')],['📞 Звонок','Позвонить'],
+  ...db.people.slice(0,5).map(n=>['@'+n,()=>{
+   const start=input.value.lastIndexOf('\n',input.selectionStart-1)+1
+   input.setSelectionRange(start,start);insertAt(input,'@'+n)
+  }])])
+ input.addEventListener('input',()=>{
+  const count=$('#quickCount')
+  try{
+   const a=quickDraft(input.value)
+   count.textContent=a.length?['task','event','buy'].map(k=>[k,a.filter(i=>i.kind===k).length]).filter(([,n])=>n).map(([k,n])=>({task:'Дела',event:'Календарь',buy:'Покупки'}[k])+' · '+n).join('   '):''
+  }catch(e){count.textContent=e.user||''}
+ })
+}
+function reviewQuick(a){
+ const people=Object.fromEntries([['','Все'],...db.people.map(n=>[n,n])])
+ const suffix=i=>i||''
+ dialog('Проверьте записи',a.map((x,i)=>'<section class="preview quickPreview"><label class="proposal"><input name="include'+i+'" type="checkbox" checked><span>Добавить запись '+(i+1)+'</span></label><fieldset>'+
+ select('kind'+i,'Куда добавить',{task:'Задачи',event:'Календарь',buy:'Список покупок'},x.kind)+
+ field('title'+i,'Название',x.title,'text',true)+field('qty'+i,'Количество',x.qty)+
+ '<div class="row">'+field('day'+suffix(i),'Дата',x.day,'date',true)+field('time'+suffix(i),'Время',x.time,'time')+'</div>'+
+ select('owner'+i,'Кто делает',people,x.owner)+'</fieldset><small class="quickNote"></small></section>').join('')+
+ '<p role="status" id="quickSummary"></p>','Добавить',()=>{
+ const rows=inspect()
+ if(!rows.length)fail('Нет новых записей. Проверьте названия и выбор.')
+ if(person&&rows.some(x=>x.owner&&x.owner!==person))person=''
+ return change([...db.items,...rows],'Добавлено записей — '+rows.length)
+ })
+ const form=modal.querySelector('form'),fields=form.elements,sections=[...form.querySelectorAll('.quickPreview')]
+ const key=x=>JSON.stringify([x.kind,quickNorm(x.title),x.owner||'',x.day||'',x.time||'',quickNorm(x.qty||'')])
+ const existing=new Set(db.items.filter(x=>!x.done).map(key))
+ function inspect(){
+  const rows=[],seen=new Set(existing)
+  sections.forEach((section,i)=>{
+   const checked=fields['include'+i].checked,kind=fields['kind'+i].value,buy=kind==='buy'
+   section.querySelector('fieldset').disabled=!checked
+   const dateRow=section.querySelector('.row'),qty=fields['qty'+i]
+   dateRow.hidden=buy
+   dateRow.querySelectorAll('input').forEach(n=>n.disabled=buy)
+   qty.closest('label').hidden=qty.disabled=!buy
+   const note=section.querySelector('.quickNote')
+   note.textContent=''
+   if(!checked)return
+   const title=fields['title'+i].value.trim()
+   if(!title){note.textContent='Укажите название';return}
+   const x={id:a[i].id,kind,title,owner:fields['owner'+i].value}
+   if(buy)x.qty=qty.value.trim()
+   else {x.day=fields['day'+suffix(i)].value;x.time=fields['time'+suffix(i)].value}
+   if(seen.has(key(x))){note.textContent='Уже есть · пропустим';return}
+   if(!buy&&x.time&&dateOK(x.day)){
+    const clash=[...rows,...db.items].find(y=>!y.done&&(actionable(y)||y.kind==='kid')&&overlaps(x,y))
+    if(clash)note.textContent='Совпадает по времени · '+clash.title
+   }
+   seen.add(key(x));rows.push(x)
+  })
+  $('#quickSummary').textContent='Новых записей · '+rows.length
+  return rows
+ }
+ form.addEventListener('input',inspect)
+ inspect()
+}
+
+// These are labels in one private diary. They never grant server access.
+const householdRoles=['Взрослый','Ребёнок','Родитель','Бабушка','Дедушка','Опекун','Друг семьи','Другое']
+const personalSort={date:'По сроку',priority:'Сначала важные',length:'Сначала короткие',name:'По алфавиту',added:'Сначала новые'}
+const profiles=()=>db.profiles||[]
+const profileOf=n=>profiles().find(p=>p.name===n)
+function validProfiles(d){
+ if(d.taskOrder!==undefined&&!Object.hasOwn(personalSort,d.taskOrder))return false
+ if(d.profiles===undefined)return true
+ return Array.isArray(d.profiles)&&d.profiles.every(p=>p&&d.people.includes(p.name)&&householdRoles.includes(p.role)&&
+  (!p.born||dateOK(p.born))&&Object.values(p).every(v=>typeof v==='string'&&v.length<=300))&&
+  new Set(d.profiles.map(p=>p.name)).size===d.profiles.length
+}
+function member(delegate,old='',role='Взрослый'){
+ const p=profileOf(old)||{name:old,role}
+ const details=[['school','Сад, школа или формат обучения'],['grade','Класс или группа'],['clubs','Кружки и секции'],['pickup','Кто встречает'],['clothes','Размер одежды'],['shoes','Размер обуви']]
+ const glyphs=['🙂','🧸','🦊','🐼','🐯','🐣','🦄','🐈','⚽','🎨','🎵','🚲']
+ dialog(old?'Профиль · '+old:role==='Ребёнок'?'Профиль ребёнка':'Новый участник',
+ '<p class="sub">Личный ежедневник. Достаточно псевдонима. Вход в общую доску создаётся отдельно.</p>'+
+ field('name','Имя или роль',p.name,'text',true)+
+ '<div class="profileIcons" role="group" aria-label="Выбрать значок">'+glyphs.map(g=>'<button type="button" aria-label="Значок '+g+'" aria-pressed="'+(g===(p.icon||glyphs[0]))+'">'+g+'</button>').join('')+'</div>'+
+ select('role','Кто в семье',choices(householdRoles),p.role)+
+ field('born','Дата рождения по желанию',p.born,'date')+
+ '<fieldset class="childDetails"><legend>Учёба и повседневные дела</legend>'+details.map(([k,t])=>field(k,t,p[k])).join('')+'</fieldset>'+
+ field('likes','Увлечения и идеи подарков',p.likes)+field('duties','Обычные обязанности',p.duties)+field('schedule','Когда удобно заниматься делами',p.schedule),
+ old?'Сохранить':'Добавить',async v=>{
+  const n=v.name.trim()
+  if(!n||n.length>40||db.people.some(q=>q!==old&&quickNorm(q)===quickNorm(n))||quickNorm(n)==='все')fail('Укажите уникальное имя до 40 символов')
+  if(v.born&&(!dateOK(v.born)||v.born>today()))fail('Проверьте дату рождения')
+  const updated={...v,name:n,icon:modal.querySelector('.profileIcons [aria-pressed=true]')?.textContent||'🙂'}
+  if(v.role!=='Ребёнок')for(const [k] of details)delete updated[k]
+  if(old&&old!==n&&db.items.some(x=>x.kind==='kid'&&x.child===n)&&!confirm('Уже есть записи о ребёнке с таким именем. Объединить их?'))return
+  if(old&&p.role==='Ребёнок'&&v.role!=='Ребёнок'&&details.some(([k])=>p[k])&&!confirm('Убрать поля учёбы и размеров из профиля? Записи в календаре останутся.'))return
+  const items=old&&old!==n?db.items.map(x=>({...x,...(x.owner===old?{owner:n}:{}),...(x.child===old?{child:n}:{}),...(x.birthdayFor===old?{birthdayFor:n,title:x.title==='🎂 День рождения · '+old?'🎂 День рождения · '+n:x.title}:{})})):db.items
+  await commit({...db,items,people:old?db.people.map(x=>x===old?n:x):[...db.people,n],profiles:[...profiles().filter(x=>x.name!==old),updated]})
+  if(delegate)edit('task',{owner:n},true)
+  else toast('Профиль сохранён')
+ })
+ const form=modal.querySelector('form'),f=form.elements
+ f.namedItem('name').maxLength=40;f.born.max=today()
+ const kids=modal.querySelector('.childDetails')
+ function sync(){kids.hidden=kids.disabled=f.role.value!=='Ребёнок'}
+ f.role.onchange=sync;sync()
+ form.oninput=()=>form.dataset.changed='yes'
+ const icons=modal.querySelectorAll('.profileIcons button')
+ for(const b of icons)b.onclick=()=>{for(const q of icons)q.setAttribute('aria-pressed',String(q===b));form.dataset.changed='yes'}
+}
+function childrenOverview(){
+ const kids=profiles().filter(x=>x.role==='Ребёнок')
+ return btn('childProfile','+ Профиль ребёнка','pill')+'<div class="kidDeck">'+kids.map(p=>{
+  const i=db.people.indexOf(p.name)
+  const birth=p.born?fmt(p.born):''
+  const info=[birth,p.school,p.grade,p.clubs,p.pickup?'Встречает '+p.pickup:''].filter(Boolean)
+  return '<section><h3>'+esc(p.icon)+' '+esc(p.name)+'</h3><p class="sub">'+esc(info.join(' · '))+'</p><div class="wrap">'+btn('childEntry:'+i,'+ Запись','primary')+btn('profile:'+i,'Профиль','pill')+(p.born?btn('childBirthday:'+i,'🎂 В календарь','pill'):'')+'</div></section>'
+ }).join('')+'</div>'
+}
+function birthday(n){
+ const p=profileOf(n)
+ if(!p?.born)return
+ const title='🎂 День рождения · '+n
+ const previous=db.items.find(x=>(x.birthdayFor===n||x.title===title)&&!x.done&&x.kind==='event')
+ if(previous)return edit('event',previous)
+ let d=today().slice(0,4)+p.born.slice(4)
+ if(d<today())d=String(Number(d.slice(0,4))+1)+p.born.slice(4)
+ if(!dateOK(d)){d=d.slice(0,4)+'-02-28';toast('В этом году нет 29 февраля. Проверьте дату.')}
+ edit('event',{title,day:d,repeat:'year',area:'family',birthdayFor:n})
+}
+const kidTopics=['Школа','Кружки','Сад','Домашнее задание','Поездки','Визит','Прививки','Размеры','День рождения','Подарки','Документы','Увлечения','Друзья','Каникулы','Спорт','Другое']
+function childFields(x){
+ const people=profiles().filter(p=>p.role==='Ребёнок')
+ const name=x.child??(people.length===1?people[0].name:'')
+ return field('child','Имя или псевдоним',name,'text',true)+select('category','Раздел',choices(kidTopics),x.category)
+}
+function childSuggestions(){
+ const f=modal.querySelector('form').elements
+ const children=[...new Set([...profiles().filter(p=>p.role==='Ребёнок').map(p=>p.name),...db.items.filter(x=>x.kind==='kid'&&x.child).map(x=>x.child)])]
+ if(children.length)shortcuts(f.child,children.map(n=>[n,()=>{f.child.value=n;f.child.dispatchEvent(new Event('input',{bubbles:true}))}]))
+ const hints=shortcuts(f.title,[])
+ function update(){
+  const p=profileOf(f.child.value)
+  const presets={'Школа':['Родительское собрание','Подготовить форму',p?.school],'Кружки':[p?.clubs,'Собрать сумку','Оплатить секцию'],'Размеры':[p?.shoes&&'Обувь · '+p.shoes,p?.clothes&&'Одежда · '+p.clothes,'Обновить размеры'],'Подарки':[p?.likes,'Выбрать подарок'],'Поездки':['Собрать рюкзак','Купить билеты'],'Спорт':['Тренировка','Соревнования']}
+  hints.replaceChildren()
+  for(const title of (presets[f.category.value]||[f.category.value]).filter(Boolean)){
+   const b=document.createElement('button');b.type='button';b.className='pill';b.textContent=title
+   b.onclick=()=>insertAt(f.title,title)
+   hints.append(b)
+  }
+ }
+ f.child.addEventListener('input',update);f.category.addEventListener('change',update);update()
+}
+function preferences(){
+ const flag={'0':'Нет','1':'Да'}
+ dialog('Настройки',select('skin','Оформление',{'':'Классический вид',...skinNames},db.skin||'')+
+ select('dark','Тёмная тема',flag,db.theme?'1':'0')+select('big','Крупный текст',flag,db.large?'1':'0')+
+ select('limit','Фокус на день',{'1':'Одно дело','3':'Три дела','5':'Пять дел'},db.limit||'5')+
+ select('capacity','Плановое время на день',{'0':'Без ограничения','30':'30 минут','60':'1 час','120':'2 часа','240':'4 часа','480':'8 часов'},db.capacity||'0')+
+ select('taskOrder','Порядок дел по умолчанию',personalSort,db.taskOrder||'date')+
+ '<p class="sub">Эти настройки относятся к текущему ежедневнику. Участники, резервные копии и пароль доступны в разделе «Ещё».</p>','Применить',async v=>{
+  const {dark,big,...prefs}=v
+  await commit({...db,...prefs,theme:dark==='1',large:big==='1'})
+  toast('Настройки сохранены')
+ })
+}
+let taskState='',sortChoice=''
+function taskSearch(){
+ return '<div class="queryTools">'+select('areaFilter','Сфера жизни',Object.assign({all:'Все сферы'},Object.fromEntries(Object.entries(areas).filter(([key])=>key))),areaFilter||'all')+
+ select('stateFilter','Показать',{'':'Все дела',today:'Сегодня',late:'Просрочены',high:'Важные',free:'Без исполнителя',waiting:'Ждут шага',done:'Завершены'},taskState)+
+ select('orderBy','Сортировка',personalSort,sortChoice||db.taskOrder||'date')+'</div>'+
+ '<input aria-label="Поиск" id="search" type="search" placeholder="Название, заметка или имя" value="'+esc(query)+'"><div class="bar"><small id="matchCount" role="status"></small>'+btn('resetTasks','Сбросить','flat')+'</div><div id="results"></div>'
+}
+function bindSearch(tasks){
+ function results(){
+  const t=today()
+  const predicate={today:x=>x.day===t&&!x.done,late:x=>x.day<t&&!x.done,high:x=>x.priority&&!x.done,free:x=>!x.owner&&!x.done,waiting:blocked,done:x=>x.done}[taskState]
+  let f=tasks.filter(x=>(!predicate||predicate(x))&&(!areaFilter||areaFilter==='all'||(x.area||'')===areaFilter)&&quickNorm([x.title,x.owner,x.note,x.cluster,zoneName(x),projectName(x.project)].join(' ')).includes(quickNorm(query)))
+  const order=sortChoice||db.taskOrder||'date'
+  if(order==='added')f.reverse()
+  else if(order==='date')f=sorted(f)
+  else f.sort({priority:focusOrder,name:(a,b)=>a.title.localeCompare(b.title,'ru'),length:(a,b)=>(mins(a)||Infinity)-(mins(b)||Infinity)}[order])
+  const group=(rows,title)=>rows.length?'<details><summary>'+title+' · '+rows.length+'</summary>'+rows.map(row).join('')+'</details>':''
+  $('#matchCount').textContent='Найдено · '+f.length
+  $('#results').innerHTML=!f.length?'<section>Совпадений нет. Измените фильтры или запрос.</section>':taskState?f.map(row).join(''):
+   f.filter(x=>!x.done&&!blocked(x)).map(row).join('')+group(f.filter(blocked),'Ожидают предыдущий шаг')+group(f.filter(x=>x.done),'Завершено')
+ }
+ $('[name=areaFilter]').onchange=e=>{areaFilter=e.target.value;results()}
+ $('[name=stateFilter]').onchange=e=>{taskState=e.target.value;results()}
+ $('[name=orderBy]').onchange=e=>{sortChoice=e.target.value;results()}
+ $('#search').oninput=e=>{query=e.target.value;results()}
+ results()
+}
+
+// Each line is one independent calendar idea. Times are estimates in minutes.
+// No religious dates, school terms or local deadlines are assumed.
+const yearCatalog=(()=>{
+ const groups=[
+ ['🍼 Первые годы','kids','Родители',`
+15 Проверить, что осталось в сумке для прогулок с малышом
+30 Составить памятку о распорядке малыша для няни
+20 Перебрать детскую одежду по росту
+15 Согласовать с партнёром ночные дежурства
+30 Устроить малышу игру с разными фактурами
+20 Выбрать место для первого семейного фото
+30 Подготовить уголок для чтения перед сном
+15 Проверить колёса и тормоза коляски
+30 Найти группу встреч с другими родителями
+20 Записать первые слова ребёнка в семейный альбом`],
+ ['🧸 Детский сад','kids','Родители',`
+20 Подписать сменную одежду и обувь
+15 Уточнить список взрослых, которым можно забирать ребёнка
+30 Пройти вместе новый маршрут до сада
+15 Сверить дни закрытия группы с рабочими сменами
+20 Положить запасную пижаму и бельё в шкафчик
+30 Подобрать костюм на утренник из вещей дома
+15 Узнать у воспитателя, как проходит адаптация
+30 Подготовить поделку для выставки группы
+20 Обновить список контактов на случай задержки
+15 Выбрать с ребёнком любимую игрушку для тихого часа`],
+ ['🎒 Школа','kids','Родители',`
+20 Перенести даты каникул из школьного календаря
+30 Проверить, что выдано в школьной библиотеке
+20 Настроить доступ к электронному дневнику
+30 Подобрать удобное место для домашних заданий
+15 Согласовать дежурства взрослых на классном празднике
+20 Заполнить согласие на школьную экскурсию
+30 Обсудить с учителем сложную тему
+15 Проверить баланс школьного питания
+20 Найти потерянные вещи перед концом четверти
+30 Оформить папку с достижениями за учебный год`],
+ ['✏️ Младшие школьники','kids','Дети',`
+15 Разложить тетради по цветам предметов
+20 Прочитать вслух главу любимой истории
+30 Сделать календарь наблюдений за погодой
+15 Проверить пенал и заточить карандаши
+20 Заполнить открытку другу по переписке
+15 Собрать форму на физкультуру
+30 Потренироваться рассказывать доклад перед семьёй
+20 Нарисовать план дороги от школы до дома
+30 Смастерить закладку и подарить однокласснику
+15 Выбрать задачу недели и попросить подсказку`],
+ ['🎧 Подростки','kids','Дети',`
+30 Сравнить три направления дальнейшей учёбы
+20 Составить график подготовки к экзаменам
+30 Спросить знакомого взрослого о его профессии
+15 Проверить настройки приватности своего профиля
+20 Договориться о времени возвращения с вечерней встречи
+30 Собрать портфолио для творческого конкурса
+20 Разобраться с маршрутом на общественном транспорте
+20 Определить цель для карманных накоплений
+30 Попробовать вести семейную встречу по планированию
+20 Выбрать волонтёрский проект вместе со взрослым`],
+ ['⚽ Секции и выступления','kids','Родители',`
+20 Сверить расписание секции с уроками и дорогой
+15 Уточнить у тренера правила пробной тренировки
+30 Проверить, подходит ли спортивная форма по размеру
+20 Договориться о совместных поездках с другими семьями
+30 Организовать репетицию дома без помех соседям
+15 Подготовить музыкальный файл для выступления
+30 Спланировать дорогу на выездной турнир
+20 Проверить заявку в летнюю спортивную смену
+15 Спросить ребёнка, хочет ли он продолжать секцию
+30 Устроить дома показ работ из творческой студии`],
+ ['🍲 Питание','home','Домашние дела',`
+30 Выбрать пять ужинов с общими ингредиентами
+20 Согласовать блюда для гостей с разными ограничениями
+15 Составить список продуктов на школьные перекусы
+30 Подготовить порции на дни поздних смен
+20 Проверить даты на открытых упаковках
+30 Организовать вечер блюд из остатков продуктов
+15 Проверить срок действия клубной карты магазина
+30 Сравнить цены за килограмм в двух магазинах
+20 Составить запас простых блюд на загруженную неделю
+30 Записать рецепт родного блюда со слов старших`],
+ ['🧺 Быт и порядок','home','Домашние дела',`
+20 Разобрать вещи, которые давно лежат у входа
+30 Выделить полку для общих зарядных устройств
+15 Договориться о смене постельного белья
+20 Очистить корзину с одиночными носками
+30 Рассортировать игрушки для обмена и ремонта
+15 Пополнить запас хозяйственных расходников
+30 Подписать коробки сезонного хранения
+20 Собрать вещи для химчистки или ремонта одежды
+30 Освободить одну рабочую поверхность на кухне
+15 Разделить домашние дежурства на следующую неделю`],
+ ['🔧 Жильё и техника','home','Домашние дела',`
+20 Сфотографировать показания счётчиков для сверки
+30 Проверить даты обслуживания бытовой техники
+20 Записать неисправности для мастера или арендодателя
+30 Выбрать день для мойки окон
+15 Найти инструкции и гарантийные документы приборов
+20 Проверить запас ламп подходящих типов
+30 Назначить осмотр вентиляции специалистом
+20 Согласовать ремонт с соседями и управляющей компанией
+15 Проверить, где хранятся запасные ключи
+30 Внести размеры мебели в план перестановки`],
+ ['🌦 Погода и сезоны','home','Домашние дела',`
+30 Подготовить одежду к началу сезона дождей
+20 Проверить сетки на окнах до появления насекомых
+30 Выбрать затенённые маршруты для жарких дней
+15 Найти местные предупреждения о погоде и подписаться
+30 Согласовать уборку снега у общего входа
+30 Разобрать зимнюю обувь и проверить подошвы
+20 Найти сухое место для хранения вещей при высокой влажности
+15 Подготовить светоотражатели к тёмным вечерам
+30 Выбрать растения для балкона с учётом местного климата
+20 Согласовать полив сада на время отъезда`],
+ ['💳 Семейный бюджет','money','Взрослые',`
+30 Собрать регулярные платежи в одном списке
+20 Проверить ненужные платные подписки
+30 Обсудить посильную сумму на общие накопления
+20 Оценить затраты на школьную форму и книги
+30 Сравнить варианты оплаты поездок на работу
+20 Проверить возврат денег за отменённую покупку
+15 Разделить расходы на общий подарок
+30 Согласовать лимит на праздничные покупки
+20 Проговорить правила крупных покупок с партнёром
+30 Сверить план расходов с фактическими тратами месяца`],
+ ['🗂 Документы','money','Взрослые',`
+20 Проверить сроки действия удостоверений личности
+30 Уточнить местный срок подачи налоговых документов
+20 Составить список документов для записи в новую школу
+15 Проверить срок договора аренды
+30 Запросить дубликат потерянной справки
+20 Уточнить требования к переводу документов для поездки
+15 Назначить встречу для обновления фотографии на документе
+30 Обновить контактные данные после переезда
+20 Проверить, куда приходят уведомления о платежах
+30 Разобрать бумажную почту и выделить срочные письма`],
+ ['🧰 Папа и дети','family','Отцы',`
+30 Построить из коробок макет города вместе с ребёнком
+45 Приготовить воскресный завтрак вдвоём с дочерью
+30 Разобрать с сыном фотографии из детства папы
+20 Научить ребёнка пользоваться картой района
+30 Придумать семейный маршрут для велосипедной прогулки
+45 Снять короткое домашнее интервью о мечтах
+20 Обсудить трудный школьный день наедине
+30 Устроить домашний турнир по настольной игре
+20 Показать детям рабочие инструменты по видеосвязи
+30 Запланировать отдельную встречу с каждым ребёнком`],
+ ['🌱 Время для себя','self','Взрослые',`
+30 Забронировать время без домашних обязанностей
+20 Выбрать занятие, к которому давно хотелось вернуться
+45 Встретиться с другом без обсуждения бытовых задач
+15 Составить список дел, от которых можно отказаться
+30 Записаться на пробное занятие в студии
+20 Найти тихий маршрут для одиночной прогулки
+30 Устроить вечер без уведомлений
+45 Завершить небольшую часть личного творческого проекта
+15 Записать, чем порадовала прошедшая неделя
+30 Согласовать с близкими свободное утро в выходной`],
+ ['🤝 Партнёрство','family','Взрослые',`
+30 Обсудить невидимые обязанности и перераспределить их
+45 Организовать домашнее свидание с любимой музыкой
+20 Решить, кто подменит заболевшего взрослого
+30 Сверить планы обоих партнёров на отпуск
+15 Договориться о личном пространстве в маленькой квартире
+30 Обсудить, как проводить праздники с обеими семьями
+20 Уточнить, какой помощи сейчас ждёт партнёр
+30 Согласовать правила общения во время спора
+20 Подготовить сюрприз к годовщине знакомства
+30 Пройтись вдвоём по местам первых встреч`],
+ ['🏡 Два дома и опека','family','Родители',`
+20 Согласовать время передачи ребёнка между домами
+15 Подготовить дубликаты необходимых школьных вещей
+30 Сверить родительские встречи в двух календарях
+20 Обсудить с ребёнком привычный порядок вечера в каждом доме
+15 Уточнить, кто хранит форму для следующего матча
+30 Согласовать встречи с братьями и сёстрами
+20 Распределить поездки на каникулы между взрослыми
+15 Проверить доступ обоих опекунов к сообщениям школы
+30 Познакомить нового помощника с распорядком семьи
+20 Уточнить запасные контакты на случай задержки транспорта`],
+ ['🕰 Смены и работа','work','Взрослые',`
+20 Перенести график ночных смен в общий календарь
+30 Подобрать подмену на день родительской встречи
+15 Выделить тихие часы после ночной работы
+20 Проверить вещи перед отъездом на вахту
+15 Назначить видеозвонок из другого часового пояса
+30 Составить список дел перед возвращением со смены
+20 Договориться, кто встретит ребёнка во время созвона
+30 Организовать домашнее рабочее место для двоих
+20 Согласовать дни ухода за ребёнком при закрытом садике
+30 Составить план возвращения к работе после перерыва`],
+ ['🫶 Старшее поколение','family','Старшие',`
+20 Назначить удобное время регулярного звонка родным
+30 Обновить список близких контактов на телефоне
+45 Рассмотреть старые снимки и подписать имена
+20 Узнать, какие покупки помочь привезти родственнику
+30 Выбрать доступный маршрут для прогулки с бабушкой
+20 Запланировать сопровождение на приём по просьбе близкого
+30 Организовать обмен домашними рецептами между поколениями
+20 Узнать расписание встреч районного клуба
+30 Помочь подключить видеосвязь на планшете
+45 Записать рассказ старшего родственника о семейной традиции`],
+ ['🗺 Путешествия','family','Вся семья',`
+30 Выбрать направление с учётом интересов детей и взрослых
+20 Сверить условия перевозки детской коляски
+30 Обозначить на карте остановки для отдыха
+15 Уточнить правила заселения при позднем приезде
+20 Подобрать занятие для ребёнка в дороге
+30 Проверить условия связи и роуминга
+20 Узнать о безбарьерном входе в гостиницу
+15 Скачать карты для работы без сети
+20 Распределить общие вещи между сумками
+30 Собрать фотоотчёт о путешествии для близких`],
+ ['🌏 Культуры и традиции','family','Вся семья',`
+30 Выбрать с родственниками дату встречи к Лунному Новому году
+30 Подготовить бумажные украшения к Дивали
+20 Согласовать с гостями вечер совместного ифтара
+45 Испечь вместе праздничный хлеб к Пасхе
+30 Сделать своими руками поздравления к Хануке
+20 Продумать бесшумный праздник для ребёнка в Новый год
+30 Приготовить семейное блюдо к Наврузу
+20 Выбрать фотографии для дня памяти близких в Мексике
+30 Запланировать пикник в сезон цветения сакуры в Японии
+30 Обсудить с новыми соседями традиции местного праздника`],
+ ['🐾 Питомцы','home','Вся семья',`
+20 Согласовать очередь на утренние прогулки с собакой
+15 Проверить запас корма перед длинными выходными
+30 Подобрать передержку для питомца на время отпуска
+20 Сверить график посещения ветеринара с клиникой
+15 Обновить контакты на адреснике
+30 Перебрать игрушки и подстилки питомца
+20 Познакомить помощника с распорядком животного
+15 Проверить размеры переноски перед поездкой
+30 Устроить нюхательную игру для собаки
+20 Подготовить тихое место для питомца на время праздника`],
+ ['🌍 Переезд и языки','family','Вся семья',`
+30 Выбрать район с удобным маршрутом до школы
+45 Разметить коробки по комнатам на двух языках
+20 Найти занятия для детей на родном языке
+30 Освоить фразы для встречи с учителем на местном языке
+20 Выбрать двуязычную книгу для семейного чтения
+30 Подготовить маленький путеводитель для приезжающих родных
+20 Проверить часовой пояс семейных звонков после перевода часов
+30 Узнать расписание местной библиотеки для новых жителей
+15 Выбрать место встречи с друзьями из прежнего района
+30 Устроить прощальный ужин перед переездом`],
+ ['♿ Доступность и забота','health','Вся семья',`
+20 Сверить свободные окна для семейных визитов в клинику
+30 Проверить маршрут с пандусами перед выездом
+20 Запросить субтитры или перевод для предстоящей встречи
+30 Собрать визуальное расписание дня с ребёнком
+15 Уточнить, где можно отдохнуть от шума на празднике
+20 Распечатать расписание крупным шрифтом
+30 Найти подходящую секцию адаптивного спорта
+20 Запланировать паузы в загруженный день
+30 Обсудить с близким, как удобнее предлагать помощь
+20 Договориться о замене на время отдыха ухаживающего взрослого`],
+ ['🎉 Досуг и соседи','family','Вся семья',`
+30 Устроить семейный совет о планах на выходные
+45 Провести обмен книгами с соседями
+20 Найти бесплатный день посещения музея
+30 Подготовить квест на день рождения
+20 Выбрать фильм по очереди каждого члена семьи
+30 Запланировать участие в уборке двора
+45 Сделать кормушку для птиц из готового набора
+20 Выбрать открытки для поздравлений дальним родственникам
+30 Организовать вечер семейных талантов
+45 Создать капсулу времени с письмами на следующий год`]
+ ]
+ return groups.flatMap(([topic,area,audience,lines],g)=>lines.trim().split('\n').map((line,i)=>({
+  topic,area,audience,minutes:Number(line.slice(0,2)),title:line.slice(3),index:g*10+i
+ })))
+})()
+
+function yearPlanner(){
+ const selected=new Map()
+ const options=k=>choices([...new Set(yearCatalog.map(s=>s[k]))])
+ const normal=s=>s.normalize('NFKC').toLowerCase().replaceAll('ё','е').trim().replace(/\s+/g,' ')
+ const start=view===2&&day.slice(0,4)!=='9999'?day:today()
+ dialog('План на год','<div id="annual"><div id="yearChoose">'+
+ '<p>Выберите из '+yearCatalog.length+' идей. Можно начать с одной темы и добавить дела для разных членов семьи.</p>'+
+ '<div class="yearTools">'+select('yTopic','Раздел',{'':'Все темы',...options('topic')},'')+
+ select('yAudience','Для кого',{'':'Любая группа',...options('audience')},'')+'</div>'+
+ '<label>Поиск<input type="search" placeholder="Например, школа или смена" name="ySearch" maxlength="120"></label>'+
+ '<div class="wrap"><button type="button" id="yAll">Выбрать найденные</button><button type="button" id="yClear">Снять выбор</button></div>'+
+ '<small id="yFound" role="status"></small><div id="yIdeas"></div></div>'+
+ '<div id="yearSchedule" hidden><button type="button" id="yBack">К выбору идей</button>'+
+ '<p>Проверьте даты. Распределение условное, праздники, местные сезоны и школьные сроки уточните сами.</p>'+
+ '<div class="yearTools">'+field('yStart','Первая дата',start,'date',true)+
+ select('yRange','Разместить на',{'12':'Год','3':'Три месяца','1':'Месяц','0':'Один день'},'12')+
+ select('yPerson','Исполнитель',{'':'Все',...choices(db.people)},person)+field('yTime','Время по желанию','','time')+'</div>'+
+ '<button type="button" id="ySpread">Применить ко всем</button>'+
+ '<p class="sub">Кнопка заново распределит даты и заменит персональные настройки строк.</p>'+
+ '<div id="yDensity"></div><div id="yDates"></div></div>'+
+ '<div class="yearDock"><small role="status" id="yStatus"></small><button type="button" id="yPreview" class="primary">Проверить даты</button>'+
+ '<button type="submit" id="ySave" hidden class="primary">В календарь</button></div></div>',null,async()=>{
+  if(!reviewing)return
+  const items=checkDates()
+  if(!items.length)return fail('Проверьте даты, совпадения и время.')
+  await change([...db.items,...items],'В календаре новых записей · '+items.length)
+  view=2;day=items.map(i=>i.day).sort()[0];person='';render()
+ })
+ const form=modal.querySelector('form'),f=form.elements
+ let matches=[],reviewing=false,applied=''
+ const assignment=()=>JSON.stringify([f.yStart.value,f.yRange.value,f.yTime.value,f.yPerson.value])
+ function pendingSpread(){
+  if(assignment()===applied)return false
+  $('#yStatus').textContent='Примените новые настройки ко всем записям'
+  $('#ySave').disabled=true
+  return true
+ }
+ for(const input of [f.yStart,f.yRange,f.yTime,f.yPerson])input.oninput=()=>{if(!pendingSpread())checkDates()}
+ const tally=()=>{
+  $('#yPreview').disabled=!selected.size
+  $('#yStatus').textContent='Выбрано · '+selected.size
+  $('#yClear').disabled=!selected.size
+  if(selected.size)form.dataset.changed='yes'
+  else delete form.dataset.changed
+ }
+ function filter(){
+  const words=normal(f.ySearch.value).split(' ')
+  matches=yearCatalog.filter(x=>(!f.yTopic.value||x.topic===f.yTopic.value)&&(!f.yAudience.value||x.audience===f.yAudience.value)&&
+    words.every(w=>normal(x.title+' '+x.topic+' '+x.audience).includes(w)))
+  $('#yFound').textContent='Найдено · '+matches.length
+  $('#yAll').disabled=!matches.length
+  let topic=''
+  $('#yIdeas').innerHTML=matches.map(x=>{
+   const heading=x.topic===topic?'':'<h3>'+esc(x.topic)+'</h3>'
+   topic=x.topic
+   return heading+'<label class="yearIdea"><input type="checkbox" value="'+x.index+'" '+(selected.has(x.index)?'checked':'')+'><span>'+esc(x.title)+'<small>'+x.minutes+' мин · '+x.audience+'</small></span></label>'
+  }).join('')||'<p>Снимите один из фильтров или измените запрос.</p>'
+  tally()
+ }
+ function choose(index){
+  if(!selected.has(index))selected.set(index,{...yearCatalog[index]})
+ }
+ $('#yIdeas').onchange=e=>{
+  const i=Number(e.target.value)
+  if(e.target.checked)choose(i)
+  else selected.delete(i)
+  tally()
+ }
+ $('#yAll').onclick=()=>{matches.forEach(x=>choose(x.index));filter()}
+ $('#yClear').onclick=()=>{selected.clear();filter()}
+ f.ySearch.oninput=filter
+ f.yAudience.onchange=f.yTopic.onchange=filter
+ function page(schedule){
+  reviewing=schedule
+  $('#yearChoose').hidden=$('#yPreview').hidden=schedule
+  $('#yearSchedule').hidden=$('#ySave').hidden=!schedule
+  $('#err').textContent=''
+  modal.scrollTop=0
+ }
+ function spread(replace){
+  const first=f.yStart.value,n=+f.yRange.value
+  if(!dateOK(first)||+first.slice(0,4)>9998){error('Проверьте первую дату.');return}
+  $('#err').textContent=''
+  if(replace||!applied)applied=assignment()
+  const end=date(first)
+  end.setDate(1);end.setMonth(end.getMonth()+n+1);end.setDate(0)
+  end.setDate(Math.min(date(first).getDate(),end.getDate()))
+  const span=(Date.parse(iso(end))-Date.parse(first))/86400000
+  let i=0
+  for(const x of selected.values()){
+   if(replace||x.day===undefined)Object.assign(x,{day:plus(first,Math.floor(i*span/selected.size)),time:f.yTime.value,owner:f.yPerson.value})
+   i++
+  }
+  page(true)
+  $('#yDates').innerHTML=[...selected.values()].map(x=>'<section data-idea="'+x.index+'"><b>'+esc(x.title)+'</b><small>'+x.minutes+' мин · '+esc(x.topic)+'</small>'+
+   '<div class="yearTools">'+field('date'+x.index,'Дата',x.day,'date',true)+field('time'+x.index,'Время',x.time,'time')+'</div>'+
+   select('owner'+x.index,'Исполнитель',{'':'Все',...choices(db.people)},x.owner)+
+   '<small id="yst'+x.index+'"></small></section>').join('')
+  checkDates()
+  $('#yBack').focus({preventScroll:true})
+ }
+ function checkDates(){
+  const existing=db.items.filter(x=>(actionable(x)||x.kind==='kid')&&x.day)
+  const signature=x=>JSON.stringify([normal(x.title),x.day,x.owner||''])
+  const seen=new Set(existing.map(signature)),dates=new Map(),accepted=[]
+  const times=new Map()
+  function reserve(item){
+   if(!times.has(item.day))times.set(item.day,[])
+   times.get(item.day).push(item)
+  }
+  existing.filter(x=>x.time&&!x.done).forEach(reserve)
+  let skipped=0,conflicts=0,invalid=0
+  for(const x of selected.values()){
+   const k=x.index
+   x.day=f['date'+k].value;x.time=f['time'+k].value;x.owner=f['owner'+k].value
+   const status=$('#yst'+k),key=signature(x)
+   status.className='warn'
+   if(!dateOK(x.day)){status.textContent='Проверьте дату';invalid++;continue}
+   if(seen.has(key)){status.textContent='Дубль · пропускаем';skipped++;continue}
+   const conflict=x.time&&[-1,0,1].flatMap(n=>times.get(plus(x.day,n))||[]).find(z=>overlaps(z,x))
+   if(conflict){status.textContent='Пересечение · '+conflict.title+'. Измените дату или время.';conflicts++;continue}
+   status.className=''
+   status.textContent=fmt(x.day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})
+   seen.add(key)
+   if(x.time)reserve(x)
+   const m=x.day.slice(0,7)
+   dates.set(m,(dates.get(m)||0)+1)
+   accepted.push({id:uuid(),kind:'event',title:x.title,day:x.day,time:x.time,owner:x.owner,area:x.area,minutes:x.minutes})
+  }
+  $('#yDensity').innerHTML=[...dates.keys()].sort().map(m=>'<span>'+fmt(m+'-01',{month:'short',year:'2-digit'})+' · <b>'+dates.get(m)+'</b></span>').join('')
+  $('#yStatus').textContent='Новых · '+accepted.length+(skipped?' / дублей · '+skipped:'')+(conflicts?' / пересечений · '+conflicts:'')+(invalid?' / без даты · '+invalid:'')
+  $('#ySave').disabled=!accepted.length||!!(invalid+conflicts)
+  return pendingSpread()||invalid+conflicts?[]:accepted
+ }
+ $('#yDates').onchange=checkDates
+ $('#yBack').onclick=()=>{
+  if(applied)[f.yStart.value,f.yRange.value,f.yTime.value,f.yPerson.value]=JSON.parse(applied)
+  page(false);filter();f.ySearch.focus({preventScroll:true})}
+ $('#yPreview').onclick=()=>spread(false)
+ $('#ySpread').onclick=()=>spread(true)
+ filter()
+}
+
 async function request(path,method='GET',body){
  const {url,token,api}=session
  let res
@@ -2397,9 +3109,11 @@ async function transfer(a){
 try{
  if(!crypto.subtle||!crypto.randomUUID)throw Error()
  entry()
- if(location.hash==='#demo'&&location.protocol!=='file:'){
+ if(['#demo','#year'].includes(location.hash)&&location.protocol!=='file:'){
+  const openYear=location.hash==='#year'
   history.replaceState(null,'',location.pathname+location.search)
   trialStart()
+  if(openYear)yearPlanner()
  }
 }catch{main.textContent='Нет доступа к шифрованию или хранилищу. Откройте файл в актуальном Chrome или Edge в обычном режиме.'}
 

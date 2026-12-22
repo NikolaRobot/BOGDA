@@ -1,0 +1,17 @@
+#supportTools {overflow-wrap:anywhere}
+#supportTools h2 {font-size:1.35rem;margin:16px 0}
+#supportTools select {display:block;margin:8px 0}
+#supportTools label {display:block;margin-top:12px}
+#supportTools button {text-wrap:balance}
+#supportTools textarea {resize:vertical}
+#ticketPosts {max-height:50vh;overflow:auto;overscroll-behavior:contain}
+#ticketItems {margin:16px 0}
+#ticketNotice:empty {display:none}
+#ticketSuggestion,.supportBubble div {white-space:pre-wrap}
+.supportBubble {background:#8665d018;padding:14px 16px;margin:8px 8% 8px 0;border-radius:18px 18px 18px 5px}
+.supportBubble.specialist {background:#2cbfa21c;margin:8px 0 8px 8%;border-radius:18px 18px 5px 18px}
+#supportTools[aria-busy=true] button {opacity:.65;cursor:progress}
+@media(prefers-reduced-motion:no-preference){
+ .supportBubble {animation:ticketAppear .16s ease-out}
+ @keyframes ticketAppear {from {opacity:.3;transform:translateY(3px)}}
+}

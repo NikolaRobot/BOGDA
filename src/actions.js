@@ -18,7 +18,7 @@ function dialog(title,body,submit,fn){
 }
 function edit(kind,x={},delegate=false){
  const food=['buy','stock'].includes(kind),kid=kind==='kid',people=Object.assign(Object.create(null),{'':'Все'},choices(db.people))
- const html=(kid?field('child','Имя или псевдоним',x.child,'text',true)+select('category','Раздел',choices(['Школа','Кружки','Визит','Прививки','Размеры','День рождения','Подарки','Другое']),x.category):'')+
+ const html=(kid?childFields(x):'')+
  field('title',food?'Продукт':'Название',x.title,'text',true)+(food?field('qty','Количество',x.qty):'')+
  (kind==='buy'?'':field('day',food?'Годен до':'Дата',x.day??(food||kid?'':kind==='event'?day:today()),'date',!food&&!kid))+
  (food?'':'<div class="row">'+field('time','Время',x.time,'time')+(kid?'':select('repeat','Повтор',{'0':'Нет','1':'Каждый день','7':'Раз в неделю','work':'По будням','month':'Раз в месяц','year':'Раз в год'},x.repeat))+'</div>')+
@@ -42,6 +42,8 @@ function edit(kind,x={},delegate=false){
  if(person&&item.owner!==person)person=''
  return change(next,'Сохранено')
  })
+ smartEdit()
+ if(kid)childSuggestions()
 }
 function parse(text,base=today()){
  let s=text.trim(),day=base,time=''
@@ -75,26 +77,6 @@ function parse(text,base=today()){
  }
  return s.split(/;|\n|\s+и\s+(?=(?:купить|записать|забрать|сделать|позвонить|оплатить|заказать|сходить|проверить|отвезти|заплатить)\s)/i).map(s=>s.replace(/^[\s,]+|[\s,.]+$/g,'')).filter(Boolean).map(title=>({kind:'task',title,day,time,owner:person,id:uuid()}))
 }
-function capture(){
- dialog('Быстрая запись','<label>Одно или несколько дел<textarea required name="text" id="phrase" rows="4" maxlength="900" placeholder="Завтра в 15:00 купить молоко и записать Машу к стоматологу"></textarea></label>'+btn('voice','Диктовать','pill')+'<p class="sub">Можно написать «Через 2 дня в 7 вечера» или «25.12 в 18:30». Разделяйте дела точкой с запятой. Распознавание речи может отправить звук сервису браузера.</p>','Проверить',v=>{
- const a=v.text.split(/[;\n]/).flatMap(s=>parse(s))
- if(!a.length||a.length>20||a.some(x=>x.title.length>300))fail('Введите от 1 до 20 дел, каждое до 300 символов')
- dialog('Проверьте дела',a.map((x,i)=>'<div class="preview">'+select('kind'+i,'Куда добавить',{task:'Задачи',event:'Календарь',buy:'Список покупок'},'task')+field('title'+i,'Дело '+(i+1),x.title,'text',true)+'<div class="row">'+field(i?'day'+i:'day','Дата',x.day,'date',true)+field(i?'time'+i:'time','Время',x.time,'time')+'</div></div>').join(''),'Добавить',w=>{
- if(a.some((x,i)=>!w['title'+i].trim()))fail('Пустое название')
- const items=a.map((x,i)=>{
- const kind=w['kind'+i],title=w['title'+i].trim()
- if(kind==='buy')return {kind,id:x.id,owner:x.owner,title:title.replace(/^купить\s+/i,'')}
- return {...x,kind,title,day:w[i?'day'+i:'day'],time:w[i?'time'+i:'time']}
- })
- return change([...db.items,...items],'Добавлено записей — '+a.length)
- })
- for(const sel of modal.querySelectorAll('select'))sel.onchange=()=>{
- const r=sel.closest('.preview').querySelector('.row')
- r.hidden=sel.value==='buy'
- r.querySelectorAll('input').forEach(input=>input.disabled=r.hidden)
- }
- })
-}
 function toggle(items,x,t=today()){
  if(!x.done&&x.after&&items.some(i=>i.id===x.after&&!i.done))fail('Сначала завершите предыдущий шаг.')
  
@@ -107,14 +89,6 @@ function toggle(items,x,t=today()){
  a.push({...x,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
  }
  return a
-}
-function member(delegate){
- dialog('Новый участник',field('name','Имя или роль','','text',true),'Добавить',async v=>{
- const n=v.name.trim()
- if(!n||n.length>40||db.people.includes(n)||n==='Все')fail('Укажите уникальное имя до 40 символов')
- await commit({...db,people:[...db.people,n]})
- if(delegate)edit('task',{owner:n},true)
- })
 }
 function ics(){
  const clean=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,c=>'\\'+c)
@@ -178,18 +152,25 @@ function act(action){
  case 'agenda':view=2;day=id;calendarMode='week';if(!weekBase||day<weekBase||day>plus(weekBase,6))weekBase=today();render();$('#d'+day)?.scrollIntoView({block:'center'});return
  case 'close':if(discardAllowed())modal.close();return
  case 'lock':if(trial&&!confirm('Выйти из деморежима? Пробные записи будут удалены.'))return;window.speechSynthesis?.cancel();document.body.hidden=true;return location.reload()
- case 'page':modal.close();goalFilter='';if(+id===0)weekBase='';view=+id;query='';areaFilter='';render();scrollTo(0,0);return
+ case 'resetTasks':query=areaFilter=sortChoice=taskState=person='';return render()
+ case 'page':sortChoice=taskState='';modal.close();goalFilter='';if(+id===0)weekBase='';view=+id;query='';areaFilter='';render();scrollTo(0,0);return
  case 'person':person=['',...db.people][+id];return render()
  case 'large':return commit({...db,large:!db.large})
  case 'themebar':case 'theme':return commit({...db,theme:!db.theme})
  case 'new':return edit(id)
  case 'edit':return edit(x.kind,x)
  case 'delegate':return db.people.length<2?member(true):edit('task',{},true)
+ case 'year':return yearPlanner()
+ case 'settings':return preferences()
  case 'member':return member(false)
+ case 'childProfile':return member(false,'','Ребёнок')
+ case 'profile':return member(false,db.people[+id])
+ case 'childEntry':return edit('kid',{child:db.people[+id]})
+ case 'childBirthday':return birthday(db.people[+id])
  case 'remove':{
  const n=db.people[+id]
  if(db.items.some(i=>i.owner===n)||db.people.length===1)fail('Сначала переназначьте дела и оставьте хотя бы одного участника')
- if(confirm('Удалить участника '+n+'?'))return commit({...db,people:db.people.filter(p=>p!==n)})
+ if(confirm('Удалить участника '+n+'?'))return commit({...db,people:db.people.filter(p=>p!==n),profiles:profiles().filter(p=>p.name!==n)})
  return}
  case 'delete':case 'use':return deleteItem(x)
  case 'move':return edit(x.kind==='buy'?'stock':'buy',{...x,done:false,completed:'',day:''})

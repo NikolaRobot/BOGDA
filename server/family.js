@@ -1,7 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-const tabs={task:'Дела',meal:'Меню',buy:'Купить',team:'Семья',channels:'Связи'}
-const roles={owner:'Владелец',reader:'Читатель',member:'Участник'}
+const tabs={task:'Дела',meal:'Меню',buy:'Купить',team:'Семья',channels:'Связи',account:'Настройки',support:'Поддержка'}
+const roles={owner:'Владелец',reader:'Читатель',admin:'Администратор',support:'Специалист',member:'Участник'}
 const date=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 const nextWeek=()=>Array.from({length:7},(_,i)=>{let d=new Date();d.setDate(d.getDate()+i);return date(d)})
 let dates=nextWeek()
@@ -9,6 +9,11 @@ let state,tab='task',day=dates[0],timer,busy=false
 const form=$('#add'),fields=form.elements
 function msg(text){if($('#batchPanel').open){$('#batchMessage').textContent=text;return}clearTimeout(timer);$('#msg').textContent=text;if(text)timer=setTimeout(()=>$('#msg').textContent='',6500)}
 function locked(){
+ window.accountUI?.reset();window.supportUI?.reset()
+ $('#recover').reset();$('#recoverPanel').open=false
+ $('#filters').querySelectorAll('input,select').forEach(x=>x.value='')
+ $('#week').textContent=$('#matches').textContent=''
+ tab='task'
  channelCenter.reset()
  if($('#batchPanel').open)closeBatch()
  state=null;$('#board').hidden=$('#logout').hidden=true;$('#auth').hidden=false
@@ -16,9 +21,9 @@ function locked(){
  fields.who.innerHTML='';form.reset();$('#join').reset()
 }
 async function api(a,v={}){
- const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:12000)})
+ const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:a==='supportDraft'?30000:12000)})
  if(r.status===401){locked();return}
- if(!r.ok)throw Error(({503:'Не удалось получить черновик. Исходный текст сохранён. Проверьте Ollama или заполните строки вручную.',403:'Проверьте приглашение или права доступа.',409:'Имя занято или данные изменились. Закройте окно и обновите доску.',429:'Слишком много запросов. Подождите минуту.',413:'Достигнут лимит записей.'})[r.status]||'Проверьте поля и ключ доступа.')
+ if(!r.ok)throw Error(({422:'Проверьте текст. Семейный фильтр не пропускает это слово или фразу.',503:'Не удалось получить черновик. Повторите позже или заполните строки вручную.',403:'Проверьте приглашение или права доступа.',409:'Имя занято или данные изменились. Закройте окно и обновите доску.',429:'Слишком много запросов. Подождите минуту.',413:'Достигнут лимит записей.'})[r.status]||'Проверьте поля и ключ доступа.')
  return r.json()
 }
 async function run(fn){
@@ -26,13 +31,14 @@ async function run(fn){
  busy=true
  try{await fn()}catch(e){msg(e.name==='NotAllowedError'?'Вход отменён. Проверьте ключ на устройстве.':e.name==='Error'?e.message:'Нет связи или ключ доступа недоступен. Проверьте сеть и браузер.')}finally{busy=false}
 }
-async function auth(register){
+async function auth(register,recover=false){
  if(!window.PublicKeyCredential)throw Error('Откройте адрес в браузере с поддержкой ключей доступа.')
- const o=await api('start',{register,...Object.fromEntries(new FormData($('#join')))})
+ const o=await api('start',recover?{recover:true,code:$('#recover').elements.code.value.trim()}:register?{register,...Object.fromEntries(new FormData($('#join')))}:{})
  const lib=SimpleWebAuthnBrowser
  const answer=await (register?lib.startRegistration:lib.startAuthentication)({optionsJSON:o.options})
- await api('finish',{id:o.id,answer});$('#join').reset();await refresh()
+ await api('finish',{id:o.id,answer});$('#join').reset();$('#recover').reset();$('#recoverPanel').open=false;await refresh()
 }
+$('#recover').onsubmit=e=>{e.preventDefault();if(confirm('Заменить ключ доступа и отключить все сеансы и ботов?'))run(()=>auth(true,true))}
 $('#login').onclick=()=>run(()=>auth(false))
 $('#join').onsubmit=e=>{e.preventDefault();run(()=>auth(true))}
 $('#logout').onclick=()=>run(async()=>{await api('logout');location.reload()})
@@ -42,9 +48,10 @@ async function refresh(auto=false){
  if(!data)return
  if(auto&&dates[0]===date(new Date())&&JSON.stringify(data)===JSON.stringify(state))return tab==='channels'?channelCenter.refresh():briefing()
  if(state&&data.id!==state.id)return location.reload()
- if(auto&&$('#batchPanel').open)return
+ if(auto&&($('#batchPanel').open||$('#accountTools').contains(document.activeElement)))return
  if(auto&&document.querySelector('details[open]'))return msg('Есть изменения. Закончите обсуждение и обновите доску.')
  if(dates[0]!==date(new Date())){const wasToday=day===dates[0];dates=nextWeek();if(wasToday&&!fields.title.value&&!fields.ingredients.value){day=dates[0];if(tab==='meal')fields.day.value=day}}
+ if(!state&&data.staff)tab='support'
  state=data
  $('#auth').hidden=true;$('#board').hidden=$('#logout').hidden=false
  draw()
@@ -71,12 +78,17 @@ function briefing(){
 function draw(){
  briefing()
  const {role,people,id,cards,comments}=state,read=role==='reader'
- $('#summary').textContent=name(id)+' · '+roles[role]+' · открытых дел '+cards.filter(c=>c.kind==='task'&&!c.done).length
- $('#nav').innerHTML=Object.entries(tabs).map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'primary':'')+'"'+(tab===k?' aria-current="page"':'')+'>'+t+'</button>').join('')
+ $('h1').textContent=state.staff?'Центр поддержки':'Вместе'
+ $('#summary').textContent=name(id)+' · '+roles[role]+(state.staff?'':' · открытых дел '+cards.filter(c=>c.kind==='task'&&!c.done).length)
+ $('#nav').innerHTML=Object.entries(tabs).filter(([k])=>!state.staff||['support','account'].includes(k)).map(([k,t])=>'<button data-tab="'+k+'" class="'+(tab===k?'primary':'')+'"'+(tab===k?' aria-current="page"':'')+'>'+t+'</button>').join('')
  $('#channels').hidden=tab!=='channels'
- $('#plan').hidden=tab==='team'||tab==='channels';$('#team').hidden=tab!=='team';$('#admin').hidden=role!=='owner'
+ $('#accountTools').hidden=tab!=='account';$('#supportTools').hidden=tab!=='support'
+ $('#plan').hidden=!['task','meal','buy'].includes(tab);$('#team').hidden=tab!=='team';$('#admin').hidden=role!=='owner'
  $('#members').innerHTML=people.map(x=>'<p>'+esc(x.name)+' · '+roles[x.role]+(role==='owner'&&x.id!==id?' <button data-remove="'+x.id+'">Отключить</button>':'')+'</p>').join('')
- if(tab==='team'||tab==='channels'){$('#cards').textContent='';return}
+ if(tab==='account')window.accountUI?.draw()
+ if(tab==='support')window.supportUI?.draw()
+ if($('#plan').hidden){$('#cards').textContent='';return}
+ $('#quickTools').querySelectorAll('button').forEach((b,i)=>{if(i<2)b.hidden=tab==='buy'})
  $('#batchOpen').hidden=read
  $('#weeklyPlan').hidden=read||tab!=='task'
  $('#batchOpen').textContent=tab==='meal'?'Покупки на 7 дней':'Вставить список'
@@ -90,7 +102,13 @@ function draw(){
  $('#mealDate').hidden=tab!=='meal'
  $('#viewDay').value=day
  $('#week').innerHTML=tab!=='meal'?'':dates.map(d=>'<button class="'+(d===day?'primary':'')+'" data-day="'+d+'">'+new Date(d+'T12:00').toLocaleDateString('ru',{weekday:'short'})+'<br>'+d.slice(-2)+(cards.some(c=>c.kind==='meal'&&c.day===d)?' •':'')+'</button>').join('')
- const list=cards.filter(c=>c.kind===tab&&(tab!=='meal'||c.day===day)).sort((a,b)=>a.done-b.done||(a.day||'z').localeCompare(b.day||'z'))
+ const query=$('#findCard').value.trim().toLowerCase(),scope=$('#scope').value,order=$('#order').value
+ const base=cards.filter(c=>c.kind===tab&&(tab!=='meal'||c.day===day))
+ const list=base.filter(c=>[c.title,c.ingredients,name(c.who)].join(' ').toLowerCase().includes(query)&&
+  (!scope||({mine:c.who===id,free:!c.who,open:!c.done,late:!c.done&&c.day&&c.day<date(new Date()),done:!!c.done})[scope]))
+ if(order!=='new')list.sort((a,b)=>order==='name'?a.title.localeCompare(b.title,'ru'):a.done-b.done||(a.day||'z').localeCompare(b.day||'z'))
+ $('#matches').textContent=query||scope?'Показано '+list.length+' из '+base.length:''
+ if(base.length&&!list.length){$('#cards').textContent='Совпадений нет. Измените запрос или сбросьте фильтры.';return}
  $('#cards').innerHTML=list.map(c=>{
  const notes=comments.filter(n=>n.card===c.id)
  const tool=(a,t)=>'<button data-cmd="'+a+'">'+t+'</button>'
@@ -118,6 +136,9 @@ $('#board').onclick=e=>{
  if(t&&t!==tab){
  if((fields.title.value||fields.ingredients.value)&&!confirm('Сбросить черновик?'))return
  if(tab==='channels')channelCenter.reset()
+ if(tab==='account')window.accountUI?.reset()
+ if(tab==='support')window.supportUI?.reset()
+ $('#filters').querySelectorAll('input,select').forEach(x=>x.value='')
  form.reset();tab=t;if(tab==='meal')fields.day.value=day;draw()
  $('#nav [aria-current]').focus({preventScroll:true})
  if(tab==='channels')run(channelCenter.refresh)
@@ -134,5 +155,5 @@ $('#viewDay').onchange=e=>{
 }
 fields.day.onchange=()=>{if(tab==='meal'&&fields.day.value){day=fields.day.value;draw()}}
 setInterval(()=>{if(state&&!document.hidden)run(()=>refresh(true))},10000)
-document.addEventListener('visibilitychange',()=>{if(document.hidden){$('#invite').textContent='';channelCenter.hideCodes()}else if(state)run(()=>refresh(true))})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){window.accountUI?.hide();$('#invite').textContent='';channelCenter.hideCodes()}else if(state)run(()=>refresh(true))})
 run(refresh)

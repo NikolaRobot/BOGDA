@@ -125,7 +125,7 @@ function reflection(){
  dialog('Заметка недели','<label>Что упростить на следующей неделе?<textarea name="reflection" rows="4" maxlength="1000">'+esc(db.reflection)+'</textarea></label>','Сохранить',v=>commit({...db,reflection:v.reflection}))
 }
 function extraMenu(){
- return '<div class="hub">'+hubCard('family','users','Вместе','Семейная доска и меню')+hubCard('page:4','users','Дети','Школа, секции, даты')+hubCard('page:7','goals','Цели','Проекты и шаги')+hubCard('page:6','chart','Ритм','Нагрузка и итоги')+hubCard('page:8','connect','Подключения','Сервисы и умный дом')+'</div>'
+ return '<div class="hub">'+hubCard('settings','connect','Настройки','Вид, текст, время и сортировка')+hubCard('year','chart','План на год','Выбрать сценарии для календаря')+hubCard('family','users','Вместе','Семейная доска и меню')+hubCard('page:4','users','Дети','Школа, секции, даты')+hubCard('page:7','goals','Цели','Проекты и шаги')+hubCard('page:6','chart','Ритм','Нагрузка и итоги')+hubCard('page:8','connect','Подключения','Сервисы и умный дом')+'</div>'
 }
 const glyphs={users:'M4 21v-2a7 7 0 0 1 14 0v2M16 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0M22 21v-2a6 6 0 0 0-3-5',goals:'M3 21V3m1 1h15l-4 5 4 5H4',chart:'M3 3v18h18M8 16v-4m5 4V7m5 9V4',connect:'M8 16l-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m4 0l2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0m-6-2 6-6'}
 function hubCard(act,icon,title,sub){return '<button data-act="'+act+'" class="hubcard"><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round"><path d="'+glyphs[icon]+'"/></svg><span><strong>'+title+'</strong><small>'+sub+'</small></span></button>'}

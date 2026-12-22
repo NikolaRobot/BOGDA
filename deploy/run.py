@@ -9,7 +9,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 BOTS = {'TELEGRAM': 't.me', 'MAX': 'max.ru'}
-KEYS = {'BOGDA_HOST', 'FAMILY_HOST'} | {p + '_' + k for p in BOTS
+KEYS = {'BOGDA_HOST', 'FAMILY_HOST', 'DEEPSEEK_API_KEY'} | {p + '_' + k for p in BOTS
         for k in ('BOT_TOKEN', 'WEBHOOK_SECRET', 'BOT_URL')}
 
 
@@ -73,7 +73,7 @@ def backup(compose, folder):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('command', choices=['check', 'up', 'owner', 'status', 'backup', 'stop', 'restore'])
+    parser.add_argument('command', choices=['check', 'up', 'owner', 'admin', 'status', 'backup', 'stop', 'restore'])
     parser.add_argument('--snapshot', type=Path)
     parser.add_argument('--directory', type=Path, default=ROOT.parent / 'bogda-backups')
     args = parser.parse_args()
@@ -94,8 +94,8 @@ def main():
     compose('config', '--quiet')
     if args.command == 'up':
         compose('up', '-d', '--build', '--wait', '--wait-timeout', '150')
-    elif args.command == 'owner':
-        compose('exec', '-T', 'family', 'node', 'app.mjs', 'create')
+    elif args.command in ('owner','admin'):
+        compose('exec', '-T', 'family', 'node', 'app.mjs', 'create' if args.command=='owner' else 'admin')
     elif args.command == 'status':
         compose('ps')
     elif args.command == 'backup':

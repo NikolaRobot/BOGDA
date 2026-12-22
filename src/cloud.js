@@ -63,8 +63,10 @@ async function transfer(a){
 try{
  if(!crypto.subtle||!crypto.randomUUID)throw Error()
  entry()
- if(location.hash==='#demo'&&location.protocol!=='file:'){
+ if(['#demo','#year'].includes(location.hash)&&location.protocol!=='file:'){
+  const openYear=location.hash==='#year'
   history.replaceState(null,'',location.pathname+location.search)
   trialStart()
+  if(openYear)yearPlanner()
  }
 }catch{main.textContent='Нет доступа к шифрованию или хранилищу. Откройте файл в актуальном Chrome или Edge в обычном режиме.'}

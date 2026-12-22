@@ -49,6 +49,7 @@ addEventListener('pageshow',e=>{if(e.persisted&&db)location.reload()})
 function dateOK(s){return typeof s==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&iso(date(s))===s}
 function valid(d){
  if(!d||!Array.isArray(d.items)||!Array.isArray(d.people)||!d.people.length||!d.people.every(p=>typeof p==='string'&&p.trim()&&p.length<=40))return false
+ if(!validProfiles(d))return false
  if(d.skin!==undefined&&!['','shtab','project','orchestra'].includes(d.skin))return false
  if(d.limit!==undefined&&!['1','3','5'].includes(d.limit))return false
  if(d.capacity!==undefined&&!['0','30','60','120','240','480'].includes(d.capacity))return false
@@ -57,7 +58,7 @@ function valid(d){
  if(new Set(d.items.map(i=>i.id)).size!==d.items.length)return false
  if(!d.items.every(x=>x&&(!x.anchor||dateOK(x.anchor))&&['task','event','buy','stock','kid'].includes(x.kind)&&typeof x.id==='string'&&/^[a-f0-9-]{36}$/.test(x.id)&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=300&&
  (!taskKinds.includes(x.kind)&&!x.day||dateOK(x.day))&&(!x.time||/^([01]\d|2[0-3]):[0-5]\d$/.test(x.time))&&(!x.repeat||['0','1','7','month','year','work'].includes(x.repeat))&&
- ['time','note','qty','category','child','completed','owner','previous','project','after','area'].every(k=>x[k]===undefined||typeof x[k]==='string')&&
+ ['time','note','qty','category','child','birthdayFor','completed','owner','previous','project','after','area'].every(k=>x[k]===undefined||typeof x[k]==='string')&&
  (x.minutes===undefined||Number.isInteger(x.minutes)&&x.minutes>=0&&x.minutes<=480)))return false
  const pp=d.projects||[]
  if(!Array.isArray(pp)||!pp.every(p=>p&&typeof p.id==='string'&&/^[a-f0-9-]{36}$/.test(p.id)&&typeof p.title==='string'&&!!p.title.trim()&&p.title.length<=100&&(!p.day||dateOK(p.day))&&typeof p.note==='string')||new Set(pp.map(p=>p.id)).size!==pp.length)return false

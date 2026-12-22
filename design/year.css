@@ -1,0 +1,18 @@
+dialog:has(#annual){width:min(96vw,680px)}
+#annual{overflow-wrap:anywhere}
+#annual .yearTools{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+#annual label{min-width:0}
+#annual #yFound{margin-top:14px}
+#annual h3{font-size:1.05em;margin:22px 0 6px}
+#annual .yearIdea{display:flex;align-items:center;gap:14px;padding:12px;cursor:pointer;color:var(--ink);font-size:1em;background:var(--paper);border-radius:16px;margin:6px 0}
+#annual .yearIdea:has(:checked){background:var(--soft);outline:1px solid var(--accent)}
+#annual input[type=checkbox]{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--hot)}
+#annual .yearDock{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;position:sticky;bottom:-20px;margin-top:8px;background:var(--card);padding:12px 0;border-top:1px solid var(--line)}
+#annual :disabled{opacity:.58;cursor:not-allowed}
+#annual #yDensity{display:flex;gap:6px;flex-wrap:wrap}
+#annual #yDensity span{padding:7px 12px;border-radius:12px;background:var(--soft);font-size:.9em}
+#annual #yDates section:has(.warn){border-color:var(--warn)}
+#annual #yDates section label{margin:6px 0}
+#annual [hidden]{display:none}
+#annual #yDates input,#annual .yearIdea{scroll-margin-bottom:130px}
+#annual #yearSchedule>p{margin:12px 0}

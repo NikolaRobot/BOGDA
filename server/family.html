@@ -1,14 +1,19 @@
 <!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BOGDA · Вместе</title><link rel="stylesheet" href="/family.css">
-<header><a href="/">☀ Личный план</a><b>BOGDA</b><button id="logout" hidden>Выйти</button></header>
+<link rel="stylesheet" href="/account.css"><link rel="stylesheet" href="/support.css"><header><a href="/">☀ Личный план</a><b>BOGDA</b><button id="logout" hidden>Выйти</button></header>
 <main><section class="hero"><small>СЕМЕЙНОЕ ПРОСТРАНСТВО</small><h1>Вместе</h1><div id="summary">Дела, меню и покупки на всех</div></section>
 <p id="msg" role="status"></p>
-<section id="auth" hidden><h2>Войти в семью</h2><p>Используйте ключ доступа на устройстве. Подтвердите вход лицом, отпечатком или кодом экрана.</p>
-<button id="login" class="primary">Войти с Passkey</button>
-<h3>Впервые здесь?</h3>
-<form id="join"><label>Имя или псевдоним<input required maxlength="32" name="name" autocomplete="nickname"></label><label>Одноразовый код приглашения<input name="code" required autocomplete="off" maxlength="64"></label><button class="primary">Создать ключ доступа</button></form>
-<p>Общая доска хранится у владельца сервера. Её видят все участники семьи. Личный ежедневник хранится отдельно. Не добавляйте сюда чувствительные сведения.</p></section>
+<section id="auth" hidden><h2>Вход в BOGDA</h2><p>Используйте ключ доступа на устройстве. Подтвердите вход лицом, отпечатком или кодом экрана.</p>
+<button id="login" class="primary">Войти с ключом доступа</button>
+<h3>Регистрация по приглашению</h3>
+<form id="join"><label>Имя или псевдоним<input required maxlength="32" name="name" autocomplete="nickname"></label><label>Одноразовый код приглашения<input name="code" required autocomplete="off" maxlength="64"></label><button class="primary">Зарегистрироваться</button></form>
+<details id="recoverPanel"><summary>Восстановить профиль</summary>
+<p>Введите заранее сохранённый одноразовый код. Создайте новый ключ доступа. Старый ключ, другие сеансы и связи с ботами будут отключены. Записи и права сохранятся.</p>
+<form id="recover"><label>Код восстановления<input name="code" type="password" maxlength="64" autocomplete="off" required></label><button class="primary">Заменить ключ</button></form>
+<p>Без кода обратитесь к владельцу сервера. Пароль от личного ежедневника здесь не восстанавливается.</p></details>
+<p>Для администратора и сотрудников поддержки действует тот же вход. Роль определяется приглашением.</p><p>Общая доска хранится у владельца сервера. Её видят все участники семьи. Личный ежедневник хранится отдельно. Не добавляйте сюда чувствительные сведения.</p></section>
 <div hidden id="board"><nav id="nav" aria-label="Разделы семьи"></nav>
+<section id="accountTools" hidden></section><section id="supportTools" hidden></section>
 <section id="channels" hidden aria-labelledby="connectionTitle">
 <h2 id="connectionTitle">Мои связи</h2>
 <p id="roleTip"></p>
@@ -24,6 +29,6 @@
 <section id="team" hidden><h2>Участники</h2><div id="members"></div><div id="admin"><h3>Пригласить на 15 минут</h3>
 <button data-role="member">Участника</button> <button data-role="reader">Читателя</button><p id="invite"></p></div>
 <p>Участник может добавлять и отмечать дела, комментировать записи и удалять свои. Читатель только просматривает. Владелец управляет составом семьи и всеми записями.</p></section>
-<div id="plan"><button id="weeklyPlan" class="primary" hidden>Дела на неделю</button> <section id="brief" hidden></section><button type="button" id="batchOpen">Вставить список</button><section id="compose"><form id="add"><input name="title" required maxlength="160" aria-label="Название"><textarea name="ingredients" hidden maxlength="600" placeholder="Ингредиенты через запятую" aria-label="Ингредиенты"></textarea><div class="row"><input name="day" type="date" aria-label="Дата"><select name="who" aria-label="Исполнитель"></select><button class="primary">Добавить</button></div></form></section>
-<div id="week"></div><label id="mealDate" hidden>Показать меню на дату<input type="date" id="viewDay"></label><div id="cards"></div></div><footer>Обновляется каждые 10 секунд · <button id="refresh">Обновить</button></footer></div></main>
-<dialog aria-label="Групповое добавление" id="batchPanel"></dialog><script src="/auth.js"></script><script src="/channels.js"></script><script src="/family.js"></script><script src="/weekly.js"></script><script src="/rotation.js"></script></html>
+<div id="plan"><button id="weeklyPlan" class="primary" hidden>Дела на неделю</button> <section id="brief" hidden></section><button type="button" id="batchOpen">Вставить список</button><section id="compose"><div id="quickTools"></div><form id="add"><input name="title" required maxlength="160" aria-label="Название"><textarea name="ingredients" hidden maxlength="600" placeholder="Ингредиенты через запятую" aria-label="Ингредиенты"></textarea><div class="row"><input name="day" type="date" aria-label="Дата"><select name="who" aria-label="Исполнитель"></select><button class="primary">Добавить</button></div></form></section>
+<div id="week"></div><label id="mealDate" hidden>Показать меню на дату<input type="date" id="viewDay"></label><div id="filters" class="row"><input type="search" placeholder="Найти в списке" aria-label="Поиск по записям" id="findCard"><select id="scope" aria-label="Статус"><option value="">Все записи</option><option value="mine">Мои</option><option value="free">Без исполнителя</option><option value="open">Открытые</option><option value="late">Просроченные</option><option value="done">Готово</option></select><select id="order" aria-label="Порядок"><option value="">По сроку</option><option value="name">По названию</option><option value="new">Новые сверху</option></select><button id="clearFilters">Сбросить</button></div><p id="matches" role="status"></p><div id="cards"></div></div><footer>Обновляется каждые 10 секунд · <button id="refresh">Обновить</button></footer></div></main>
+<dialog aria-label="Групповое добавление" id="batchPanel"></dialog><script src="/auth.js"></script><script src="/channels.js"></script><script src="/family.js"></script><script src="/weekly.js"></script><script src="/rotation.js"></script><script src="/account.js"></script><script src="/support.js"></script></html>
