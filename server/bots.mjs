@@ -69,7 +69,8 @@ export function botAPI({db,get,run,check,hash,tx,limit,config=configuration(),se
  }
  function summary(me){
   const n=kind=>get("SELECT count(*) AS n FROM cards WHERE family=? AND done=0 AND kind=? AND (who='' OR who IS NULL OR who=?)",me.family,kind,me.id).n
-  return 'BOGDA · Ваши и общие позиции за все даты. Открытых дел — '+n('task')+'. Покупок — '+n('buy')+'.'
+  const pending=get("SELECT count(*) AS n FROM proposals JOIN cards ON cards.id=card WHERE family=? AND recipient=? AND status='waiting' AND untilMs>? AND done=0",me.family,me.id,Date.now()).n
+  return 'BOGDA · Ваши и общие позиции за все даты. Открытых дел — '+n('task')+'. Покупок — '+n('buy')+'.'+(pending?' Ждут вашего ответа — '+pending+'. Откройте доску.':'')
  }
  function api(act,me,v){
   check(v.actor===me.id,409)

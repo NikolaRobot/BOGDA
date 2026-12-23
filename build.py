@@ -13,6 +13,7 @@ for lang in ('latin','cyrillic'):
 css+=read('design/scenarios.css')+read('design/week.css')+read('design/personal.css')+read('design/year.css')
 page=read('src/base.html').replace('</style>',':root{--bay:url("'+('data:image/webp;base64,'+b64((root/'design/sunset.webp').read_bytes()))+'")}\n'+css+'</style>')
 js="const skinLabels="+read("src/labels.json")+",routines="+read("src/routines.json")+";\n"+'\n'.join(read('src/'+p+'.js') for p in ['store','views','actions','planner','life','scenarios','concierge','handoff','week','messages','install','guide','studio','calendar_import','quick','personal','year','cloud'])
+js+="\n"+read("server/balance.mjs").replace("export function propose","function propose")+"\n"+read("src/balance.js")
 page+= '\n'+js+'\n</script></html>'
 script=page.split('<script>')[1].split('</script>')[0]
 page=page.replace("script-src 'unsafe-inline'", "script-src 'sha256-"+digest(script)+"'; worker-src 'self'; manifest-src 'self'; object-src 'none'")

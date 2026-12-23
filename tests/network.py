@@ -120,8 +120,14 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   if os.getenv('BOGDA_ROTATION_SHOT'):p.screenshot(path=os.environ['BOGDA_ROTATION_SHOT'])
   p.click('#applyWeek');p.wait_for_selector('#undoWeek')
   assigned=[c for c in ok(m,'state')['cards'] if c['kind']=='task']
-  assert {c['who'] for c in assigned}=={partner,me}
-  ok(m,'comment',dict(assigned[0],text='Принято'))
+  offer=next(c for c in assigned if c['recipient']==partner)
+  assert {c['who'] for c in assigned}=={'',me} and offer['status']=='waiting'
+  assert send(p,'accept',dict(offer,actor=me))[0]==403
+  assert send(p,'toggle',offer)[0]==409
+  m.click('#refresh');m.click('[data-cmd=accept]')
+  m.wait_for_selector('[data-cmd=release]')
+  assert send(m,'accept',dict(offer,actor=partner))[0]==409
+  assert {c['who'] for c in ok(m,'state')['cards'] if c['kind']=='task'}=={partner,me}
   p.click('#undoWeek');p.wait_for_selector('#batchPanel',state='hidden')
   assert len([c for c in ok(p,'state')['cards'] if c['kind']=='task' and c['who']])==1
   print('PASS: weekly opt-in, stale proposal, role limits, assignment and safe undo')
@@ -197,7 +203,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   p.locator('.batchList input').first.uncheck()
   p.select_option('#assignee',partner)
   p.click('#publishBatch');p.wait_for_selector('#withdrawBatch')
-  assert len([c for c in ok(p,'state')['cards'] if c['kind']=='buy' and c['who']==partner])==3
+  assert len([c for c in ok(p,'state')['cards'] if c['kind']=='buy' and c['recipient']==partner and not c['who']])==2
+  assert any(c['title']=='Груши' and c['who']==partner for c in ok(p,'state')['cards'])
   p.click('#withdrawBatch');p.wait_for_selector('#batchPanel',state='hidden')
   p.click('[data-tab=task]');p.click('#batchOpen')
   p.fill('#pasteRows','2027-01-03 | Забрать форму\nПроверить окно')
@@ -220,7 +227,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   d.select_option('dialog [name=who]',partner)
   d.click('dialog form button.primary');d.wait_for_selector('dialog:has-text("Добавлено")')
   assert len(posts)==1 and all(t not in posts[0] for t in ['Личное','Сюрприз','Кофе'])
-  assert any(c['title']=='Собрать посылку' and c['who']==partner for c in ok(m,'state')['cards'])
+  assert any(c['title']=='Собрать посылку' and c['recipient']==partner and not c['who'] for c in ok(m,'state')['cards'])
   d.click('dialog form button.primary');d.wait_for_selector('dialog',state='hidden')
   assert not any(c['title']=='Собрать посылку' for c in ok(m,'state')['cards'])
   d.click('[data-act="page:3"]');d.click('[data-act="handoff:buy"]')
@@ -228,7 +235,35 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   d.wait_for_selector('dialog:has-text("Добавлено")')
   assert any(c['title']=='Кофе — 200 г' for c in ok(m,'state')['cards'])
   assert d.evaluate('db.items.length===3')
+  coffee=next(c for c in ok(m,'state')['cards'] if c['title']=='Кофе — 200 г')
+  ok(m,'claim',coffee)
+  ok(m,'toggle',dict(coffee,rev=coffee['rev']+1))
+  d.click('[data-act=close]');d.click('[data-act=responses]')
+  d.check('dialog [name=mark0]');d.click('dialog form button.primary')
+  d.wait_for_selector('dialog',state='hidden')
+  assert d.evaluate('db.items[2].done')
+  assert d.evaluate("db.items[0].note==='Личное'")
   d.close()
+  create=dict(kind='task',title='Секция',day=start,minutes=60,travel=25,atTime='18:00',requestId=p.evaluate('crypto.randomUUID()'),actor=me)
+  task=ok(p,'add',create)
+  for i in range(4):assert ok(p,'add',create)==task
+  assert send(p,'add',dict(create,title='Другое'))[0]==409
+  assert len([c for c in ok(p,'state')['cards'] if c['title']=='Секция'])==1
+  def readtask():return next(c for c in ok(p,'state')['cards'] if c['id']==task['id'])
+  ok(p,'offer',dict(readtask(),actor=me,to=partner,until=int(time.time()*1000)+60000))
+  ok(m,'decline',dict(readtask(),actor=partner))
+  assert readtask()['status']=='declined'
+  ok(p,'offer',dict(readtask(),actor=me,to=partner,until=int(time.time()*1000)+60000))
+  ok(p,'cancelOffer',dict(readtask(),actor=me))
+  assert readtask()['status']=='cancelled'
+  ok(p,'reschedule',dict(readtask(),actor=me,atTime='17:30'))
+  p.click('#refresh');p.wait_for_selector('article:has-text("17:05")')
+  ok(p,'offer',dict(readtask(),actor=me,to=partner,until=int(time.time()*1000)+500))
+  late=readtask()
+  time.sleep(.6)
+  assert send(m,'accept',dict(late,actor=partner))[0]==409
+  assert readtask()['status']=='expired' and not readtask()['who']
+  print('PASS: diary feedback, decline, cancel, departure, expired acceptance')
   print('PASS: transfers, weekly menu, deduplication, assignment, private notes, rollback and partial undo')
   ok(p,'remove',{'id':ok(m,'state')['id']});assert send(m,'state')[0]==401
   assert p.request.get(url+'/data/family.sqlite').status==404

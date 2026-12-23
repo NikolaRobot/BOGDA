@@ -22,8 +22,9 @@ function locked(){
  fields.who.innerHTML='';form.reset();$('#join').reset()
 }
 async function api(a,v={}){
- const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:a==='supportDraft'?30000:12000)})
+ const r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v),signal:AbortSignal.timeout(a==='draft'?50000:a==='supportDraft'?30000:12000)}).catch(e=>{$('#sync').textContent='Нет подтверждения сервера. Проверьте доску перед повтором.';throw e})
  if(r.status===401){locked();return}
+ if(r.status===422&&a==='supportDraft')throw Error('Текст может содержать контакты, адрес или секретные данные. Удалите их или разберите список вручную.')
  if(!r.ok&&r.status===400&&['passwordRegister','passwordReset','changePassword','passwordLogin'].includes(a))throw Error('Проверьте логин и пароль. При создании пароля нужно не менее 15 символов.')
  if(!r.ok&&r.status===403&&['passwordLogin','passwordRegister','passwordReset','chatLogin','changePassword'].includes(a))throw Error('Проверьте логин, пароль, раздел входа или срок действия кода.')
  if(!r.ok&&r.status===409&&['passwordRegister','passwordReset','changePassword'].includes(a))throw Error('Логин или имя недоступны. Выберите другое значение.')
@@ -50,11 +51,12 @@ $('#refresh').onclick=()=>run(refresh)
 async function refresh(auto=false){
  const data=await api('state')
  if(!data)return
+ $('#sync').textContent='Связь с сервером · '+new Date().toLocaleTimeString('ru')
  if(location.pathname==='/admin'&&!data.staff){location.replace('/family');return}
  if(auto&&dates[0]===date(new Date())&&JSON.stringify(data)===JSON.stringify(state))return tab==='channels'?channelCenter.refresh():briefing()
  if(state&&data.id!==state.id)return location.reload()
  if(auto&&($('#batchPanel').open||$('#accountTools').contains(document.activeElement)))return
- if(auto&&document.querySelector('details[open]'))return msg('Есть изменения. Закончите обсуждение и обновите доску.')
+ if(auto&&document.querySelector('details[open]:not(#effort)'))return msg('Есть изменения. Закончите обсуждение и обновите доску.')
  if(dates[0]!==date(new Date())){const wasToday=day===dates[0];dates=nextWeek();if(wasToday&&!fields.title.value&&!fields.ingredients.value){day=dates[0];if(tab==='meal')fields.day.value=day}}
  if(!state&&data.staff)tab='support'
  state=data
@@ -73,9 +75,11 @@ function briefing(){
  const open=state.cards.filter(c=>c.kind==='task'&&!c.done)
  const due=open.filter(c=>c.day&&c.day<=tomorrow).sort((a,b)=>a.day.localeCompare(b.day))
  const mine=due.filter(c=>c.who===state.id)
- const free=due.filter(c=>!c.who)
+ const free=due.filter(c=>!c.who&&c.status!=='waiting')
  const rows=[...mine,...free].sort((a,b)=>a.day.localeCompare(b.day))
- box.innerHTML='<h2>Сегодня и завтра</h2><small>Мои дела · '+mine.length+' &nbsp; Без исполнителя · '+free.length+'</small>'+
+ const inbox=state.cards.filter(c=>c.status==='waiting'&&c.recipient===state.id)
+ const issues=open.filter(c=>c.status&&c.status!=='waiting'&&(c.author===state.id||c.sender===state.id))
+ box.innerHTML=(inbox.length?'<p>Ждут вашего ответа · '+inbox.length+' (дела и покупки)</p>':'')+(issues.length?'<p>Нужно договориться · '+issues.length+'</p>':'')+'<h2>Сегодня и завтра</h2><small>Мои дела · '+mine.length+' &nbsp; Без исполнителя · '+free.length+'</small>'+
  (rows.slice(0,3).map(c=>'<p><b>'+(c.day<today?'Просрочено '+c.day.split('-').reverse().join('.'):c.day===today?'Сегодня':'Завтра')+'</b> · '+(c.who?'Моё':'Общее')+'<br>'+esc(c.title)+'</p>').join('')||'<p>Срочных дел для вас и свободных задач нет.</p>')+
  (rows.length>3?'<small>Ещё '+(rows.length-3)+' в списке ниже</small>':'')+
  '<div class="row">'+state.people.filter(x=>x.role!=='reader').map(x=>'<small>'+esc(x.name)+' · '+due.filter(c=>c.who===x.id).length+'</small>').join('')+'</div>'
@@ -97,6 +101,7 @@ function draw(){
  $('#batchOpen').hidden=read
  $('#weeklyPlan').hidden=read||tab!=='task'
  $('#batchOpen').textContent=tab==='meal'?'Покупки на 7 дней':'Вставить список'
+ $('#effort').hidden=tab!=='task';$('#hintOffer').hidden=tab==='meal'
  $('#compose').hidden=read
  const old=fields.who.value
  fields.who.innerHTML='<option value="">Все</option>'+people.filter(p=>p.role!=='reader').map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')
@@ -110,29 +115,36 @@ function draw(){
  const query=$('#findCard').value.trim().toLowerCase(),scope=$('#scope').value,order=$('#order').value
  const base=cards.filter(c=>c.kind===tab&&(tab!=='meal'||c.day===day))
  const list=base.filter(c=>[c.title,c.ingredients,name(c.who)].join(' ').toLowerCase().includes(query)&&
-  (!scope||({mine:c.who===id,free:!c.who,open:!c.done,late:!c.done&&c.day&&c.day<date(new Date()),done:!!c.done})[scope]))
+  (!scope||({inbox:c.status==='waiting'&&c.recipient===id,reply:c.status==='waiting'&&c.sender===id,resolve:c.status&&c.status!=='waiting',mine:c.who===id,free:!c.who&&c.status!=='waiting',open:!c.done,late:!c.done&&c.day&&c.day<date(new Date()),done:!!c.done})[scope]))
  if(order!=='new')list.sort((a,b)=>order==='name'?a.title.localeCompare(b.title,'ru'):a.done-b.done||(a.day||'z').localeCompare(b.day||'z'))
  $('#matches').textContent=query||scope?'Показано '+list.length+' из '+base.length:''
  if(base.length&&!list.length){$('#cards').textContent='Совпадений нет. Измените запрос или сбросьте фильтры.';return}
  $('#cards').innerHTML=list.map(c=>{
  const notes=comments.filter(n=>n.card===c.id)
  const tool=(a,t)=>'<button data-cmd="'+a+'">'+t+'</button>'
- return '<article data-id="'+c.id+'"><div class="row"><div><small>'+esc(name(c.who))+(c.day?' · '+c.day.split('-').reverse().join('.'):'')+'</small><h3 class="'+(c.done?'done':'')+'">'+esc(c.title)+'</h3></div>'+(read?(c.done?'✓':''):tool('toggle',c.done?'Вернуть':'Готово'))+'</div>'+
- (!read&&!c.done&&['task','buy'].includes(c.kind)?(!c.who?tool('claim','Беру на себя'):c.who===id?tool('release','Вернуть всем'):''):'')+
+ return '<article data-id="'+c.id+'"><div class="row"><div><small>'+esc(name(c.who))+(c.day?' · '+c.day.split('-').reverse().join('.'):'')+'</small><h3 class="'+(c.done?'done':'')+'">'+esc(c.title)+'</h3>'+timing(c)+'</div>'+(read||c.status==='waiting'||(c.kind!=='meal'&&c.who&&c.who!==id)?(c.done?'✓':''):tool('toggle',c.done?'Вернуть':'Готово'))+'</div>'+
+ responseTools(c,tool,read)+
  (c.ingredients?'<p>'+esc(c.ingredients)+'</p>'+(read?'':tool('shop','В список покупок')):'')+
  '<details><summary>Обсуждение · '+notes.length+'</summary><small>Добавил(а) '+esc(name(c.author))+'</small>'+notes.map(x=>'<p><b>'+esc(name(x.author))+'</b> '+esc(x.body)+'</p>').join('')+
  (read?'':'<form><input required aria-label="Комментарий" maxlength="280" placeholder="Комментарий"><button>Отправить</button></form>')+
  (role==='owner'||id===c.author?tool('delete','Удалить запись'):'')+'</details></article>'
  }).join('')||'<section><h3>'+({task:'Список дел пуст',buy:'Покупок пока нет',meal:'На эту дату меню не составлено'})[tab]+'</h3><p>'+(read?'Новые записи появятся здесь, когда семья их добавит.':({task:'Добавьте первое дело. Если оставить «Все», любой участник сможет взять его на себя.',buy:'Добавьте продукт выше или откройте «Меню» и соберите покупки на неделю.',meal:'Добавьте блюдо и перечислите ингредиенты через запятую, чтобы перенести их в покупки.'})[tab])+'</p></section>'
 }
+let requestId
+form.addEventListener('input',()=>requestId=null)
+form.addEventListener('reset',()=>requestId=null)
 form.onsubmit=e=>{e.preventDefault();run(async()=>{
  const data=Object.fromEntries(new FormData(form))
  if(tab==='buy')data.day=''
- await api('add',{kind:tab,...data});form.reset();if(tab==='meal')fields.day.value=day;await refresh()
+ data.minutes=+data.minutes;data.travel=+data.travel
+ requestId??=crypto.randomUUID()
+ if(!await api('add',{kind:tab,...data,actor:state.id,requestId}))return
+ form.reset();$('#effort').open=false;if(tab==='meal')fields.day.value=day;await refresh()
 })}
 function update(el,cmd,text){
  const id=el.closest('article').dataset.id,rev=state.cards.find(x=>x.id===id).rev
- run(async()=>{const r=await api(cmd,{id,rev,text});if(cmd==='shop')msg('Добавлено в покупки — '+r.count);await refresh()})
+ if(['offer','reschedule'].includes(cmd))return editRequest(state.cards.find(x=>x.id===id),cmd)
+ run(async()=>{const r=await api(cmd,{id,rev,text,actor:state.id});if(cmd==='shop')msg('Добавлено в покупки — '+r.count);await refresh()})
 }
 $('#cards').onsubmit=e=>{e.preventDefault();update(e.target,'comment',e.target.querySelector('input').value)}
 $('#board').onclick=e=>{
@@ -162,3 +174,50 @@ fields.day.onchange=()=>{if(tab==='meal'&&fields.day.value){day=fields.day.value
 setInterval(()=>{if(state&&!document.hidden)run(()=>refresh(true))},10000)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){window.accountUI?.hide();$('#invite').textContent='';channelCenter.hideCodes()}else if(state)run(()=>refresh(true))})
 run(refresh)
+
+function timing(c){
+ if(c.kind!=='task')return ''
+ let text=c.minutes+' мин'+(c.travel?' + '+c.travel+' мин на дорогу':'')
+ if(c.atTime){
+  text+=' · к '+c.atTime
+  if(c.travel){
+   const [h,m]=c.atTime.split(':').map(Number),t=h*60+m-c.travel
+   text+=' · выезд '+new Date((1440+t)*60000).toISOString().slice(11,16)+(t<0?' накануне':'')
+  }
+ }
+ return '<small class="timing">'+text+'</small>'
+}
+function responseTools(c,tool,read){
+ if(c.done||c.kind==='meal')return ''
+ const mine=c.who===state.id,manage=c.author===state.id||state.role==='owner'
+ const waiting=c.status==='waiting'
+ let html=''
+ if(waiting){
+  html='<p class="offer">Ждём ответа · '+esc(name(c.recipient))+' до '+new Date(c.untilMs).toLocaleString('ru')+'<br>Предложил(а) '+esc(name(c.sender))+'</p>'
+  if(!read&&c.recipient===state.id)html+=tool('accept','Беру')+tool('decline','Не смогу')
+  if(!read&&(state.role==='owner'||c.sender===state.id))html+=tool('cancelOffer','Отменить предложение')
+ }else{
+  if(c.status)html+='<p class="offer">'+({declined:'Получен отказ',expired:'Время ответа истекло',cancelled:'Предложение отменено'})[c.status]+' · Нужно договориться</p>'
+  if(!read){
+   if(!c.who)html+=tool('claim','Беру на себя')
+   if(mine)html+=tool('release','Вернуть всем')
+   if(!c.who&&manage&&state.people.some(p=>p.id!==state.id&&p.role!=='reader'))html+=tool('offer','Предложить')
+  }
+ }
+ if(!read&&c.kind==='task'&&(mine||(!c.who&&manage)))html+=tool('reschedule','Изменить время')
+ return html
+}
+function editRequest(c,cmd){
+ const actor=state.id,off=cmd==='offer'
+ batchShow(off?'Кому предложить?':'Когда и сколько времени?', '<p>'+esc(c.title)+'</p>'+
+ (off?'<label>Участник<select id="offerTo">'+state.people.filter(p=>p.id!==actor&&p.role!=='reader').map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>Ответ до (ваше время)<input id="until" required type="datetime-local"></label>':
+ '<label>Дата<input type="date" id="newDay" value="'+(c.day||dates[0])+'"></label><label>Начало (время семьи)<input type="time" id="newTime" value="'+c.atTime+'"></label><label>Длительность, мин<input id="length" type="number" min="1" max="1440" value="'+c.minutes+'"></label><label>Дорога, мин<input id="ride" type="number" min="0" max="720" value="'+c.travel+'"></label><p>Меняется только это дело. Старое предложение будет снято.</p>')+
+ '<button class="primary" id="sendChange">'+(off?'Предложить':'Сохранить')+'</button>')
+ if(off){const d=new Date(Date.now()+3600000);$('#until').value=date(d)+'T'+d.toTimeString().slice(0,5)}
+ $('#sendChange').onclick=()=>run(async()=>{
+  const v=off?{to:$('#offerTo').value,until:Date.parse($('#until').value)}:{day:$('#newDay').value,atTime:$('#newTime').value,minutes:+$('#length').value,travel:+$('#ride').value}
+  if(off&&!(v.until>Date.now()&&v.until<=Date.now()+604800000))return batchError('Выберите будущий срок в пределах недели.')
+  if(!off&&(!v.day||!v.minutes||!$('#length').checkValidity()||!$('#ride').checkValidity()))return batchError('Проверьте дату и минуты.')
+  if(await api(cmd,{id:c.id,rev:c.rev,actor,...v})){closeBatch();await refresh()}
+ })
+}

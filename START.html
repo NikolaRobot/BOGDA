@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-F8bvqlk8x630ZrL8QDd7d1viM9TX4IeL52+327ns5I0='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-0XZuMPi39yTomZHr9oy5cQmETe6MpNGxZ2bjreTxcJ0='; worker-src 'self'; manifest-src 'self'; object-src 'none'; connect-src https://*.supabase.co; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
 <title>BOGDA — Семья в своём ритме</title>
 <style>
 *{box-sizing:border-box}
@@ -873,7 +873,7 @@ function entry(){
  nav.style.display='none';$('#tools').innerHTML=''
  main.innerHTML='<div class="hero"><small>BOGDA</small><h1>'+(saved?'С возвращением':'Семья в своём ритме')+'</h1><p>Один план для всей семьи. Пять главных дел на сегодня. И время для себя.</p></div><section><h2>'+(saved?'Открыть ежедневник':'Создать ежедневник')+'</h2><p class="sub">'+(saved?'Введите локальный пароль.':'Придумайте пароль от 8 символов. Он потребуется при каждом открытии и для восстановления копии. Восстановить забытый пароль нельзя.')+'</p><form id="login"><label>Пароль<input id="pass" type="password" autocomplete="'+(saved?'current-password':'new-password')+'" required minlength="8"></label>'+(saved?'':'<label>Повторите пароль<input type="password" autocomplete="new-password" id="again" required></label>')+'<button class="primary">'+(saved?'Открыть':'Начать')+'</button></form></section>'+btn('restore','Открыть копию из файла')+(saved?btn('demo','Песочница · без входа','demoBtn'):btn('demo','Попробовать на примере','demoBtn'))+'<p class="sub">Записи хранятся на этом устройстве. Сохраняйте резервные копии перед переносом или очисткой браузера.</p>'
  if(document.querySelector('link[rel="manifest"]'))main.insertAdjacentHTML('beforeend',btn('install','Установка и работа без сети','pill'))
- main.insertAdjacentHTML('beforeend',btn('family','Вместе · семейная доска','pill'))
+ main.insertAdjacentHTML('beforeend','<p class="sub">Уже есть семейный логин? Откройте доску. Вход на сервер и восстановление профиля выполняются отдельно от пароля этого устройства.</p>'+btn('family','Вместе · семейная доска','pill'))
  $('#login').onsubmit=e=>{e.preventDefault();guard(async()=>{
  const p=$('#pass').value
  if(saved){[db,key,salt]=await unlock(saved,p);render()}
@@ -941,18 +941,18 @@ function render(){
  case 0:h+=highlights(a,t,todo,buy,soon,agenda);break
  case 1:{const tasks=agenda.filter(x=>x.kind!=='kid'&&(!goalFilter||x.project===goalFilter))
  h+=(goalFilter?'<div class="bar"><strong>'+esc(projectName(goalFilter))+'</strong>'+btn('goalclear','Все дела','pill')+'</div>':'')+
- btn('capture','Быстрая запись','pill')+head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('handoff:task','Для семьи','pill')+btn('page:7','Цели и сценарии','pill')+taskSearch()
+ btn('capture','Быстрая запись','pill')+head('Дела и встречи',goalFilter?'goalstep:'+goalFilter:'new:task','+ Задача')+btn('handoff:task','Для семьи','pill')+responseButton()+btn('balance','Распределить день','pill')+btn('page:7','Цели и сценарии','pill')+taskSearch()
  main.innerHTML=h
  bindSearch(tasks);return}
  case 2:h+=btn('year','План на год','pill')+planView([...agenda,...stock]);break
- case 3:h+=head('Список','new:buy','+ Купить')+'<form id="groceries" class="row"><input maxlength="200" required aria-label="Новый продукт" placeholder="Добавить продукт…" autocomplete="off"><button class="primary">Добавить</button></form><div class="wrap">'+btn('batch','Добавить списком','pill')+btn('handoff:buy','Для семьи','pill')+btn('share:shopping','Поделиться')+'</div>'+list(buy.filter(x=>!x.done),'Список покупок пуст')+fold(buy.filter(x=>x.done),'Куплено')+head('Запасы','new:stock','+ Продукт')+'<p class="sub">Нажмите на купленное, чтобы перенести в запасы. Минус убирает использованный продукт.</p>'+list(stock)+recipes(stock);break
+ case 3:h+=head('Список','new:buy','+ Купить')+'<form id="groceries" class="row"><input maxlength="200" required aria-label="Новый продукт" placeholder="Добавить продукт…" autocomplete="off"><button class="primary">Добавить</button></form><div class="wrap">'+btn('batch','Добавить списком','pill')+btn('handoff:buy','Для семьи','pill')+responseButton()+btn('share:shopping','Поделиться')+'</div>'+list(buy.filter(x=>!x.done),'Список покупок пуст')+fold(buy.filter(x=>x.done),'Куплено')+head('Запасы','new:stock','+ Продукт')+'<p class="sub">Нажмите на купленное, чтобы перенести в запасы. Минус убирает использованный продукт.</p>'+list(stock)+recipes(stock);break
  case 4:h+=head('По детям','new:kid','+ Запись')+childrenOverview()
  if(!kids.length)h+='<section>Сохраните расписание, размеры или идею подарка. Записи с датой попадут в календарь.</section>'
  for(const child of new Set(kids.map(x=>x.child)))h+='<h2>'+esc(child)+'</h2>'+list(kids.filter(x=>x.child===child));break
  case 6:h+=insights();break
  case 7:h+=goalPage();break
  case 8:h+=connections();break
- case 5:h+=extraMenu()+(document.querySelector('link[rel="manifest"]')?btn('install','Установка и работа без сети','pill'):'')+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar memberLine"><span class="grow">'+esc(p)+'</span>'+btn('profile:'+i,'Профиль','pill')+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
+ case 5:h+=extraMenu()+(document.querySelector('link[rel="manifest"]')?btn('install','Установка и работа без сети','pill'):'')+desktopSettings()+'<section><h3>Семья</h3><p class="sub">Имена для распределения дел. Фильтр показывает личные и общие записи. Это один общий ежедневник без разграничения доступа.</p>'+db.people.map((p,i)=>'<div class="bar memberLine"><span class="grow">'+esc(p)+'</span>'+btn('profile:'+i,'Профиль','pill')+btn('remove:'+i,'Убрать','flat')+'</div>').join('')+btn('member','+ Участник','pill')+'</section><section><h3>Настройки и данные</h3><div class="wrap">'+btn('theme',db.theme?'Светлая тема':'Тёмная тема')+btn('large',db.large?'Обычный текст':'Крупный текст')+btn('pilot','Дневник пилота')+btn('page:6','Обзор недели')+btn('ics','Календарь .ics')+btn('export','Сохранить копию','primary')+btn('restore','Открыть копию из файла')+btn('cloud','Supabase')+btn('password','Сменить пароль')+btn('wipe','Удалить с устройства','warn')+'</div><p class="sub">Копия защищена паролем. Автоблокировка через 10 минут бездействия. Файл календаря открыт. Уведомления видны только при открытом ежедневнике.</p></section>';break
  }
  main.innerHTML=h
  if(view===3)$('#groceries').onsubmit=e=>{
@@ -1059,7 +1059,7 @@ function toggle(items,x,t=today()){
  if(actionable(x))applyPurchase(a,x)
  if(repeatLabel[x.repeat]&&!a.some(i=>i.previous===x.id&&i.kind===x.kind)){
  const next=nextDate(x,t)
- a.push({...x,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
+ a.push({...x,boardCard:undefined,boardActor:undefined,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
  }
  return a
 }
@@ -1089,6 +1089,9 @@ function act(action){
  const [a,id]=action.split(':'),x=db?.items.find(i=>i.id===id)
  if(trial&&['voice','sharetelegram','sharewhatsapp','sharenative','cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
+ case 'responses':return familyResponses()
+ case 'balance':return balanceDay()
+ case 'pilot':return pilotLog()
  case 'handoff':return handoff(id)
  case 'auditWeek':return auditWeek()
  case 'dayReview':return dayReview(id)
@@ -1264,6 +1267,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle(
 addEventListener('pageshow',e=>{if(e.persisted&&db)location.reload()})
 function dateOK(s){return typeof s==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&iso(date(s))===s}
 function valid(d){
+ if(d?.pilot!==undefined&&!validPilot(d.pilot))return false
  if(!d||!Array.isArray(d.items)||!Array.isArray(d.people)||!d.people.length||!d.people.every(p=>typeof p==='string'&&p.trim()&&p.length<=40))return false
  if(!validProfiles(d))return false
  if(d.skin!==undefined&&!['','shtab','project','orchestra'].includes(d.skin))return false
@@ -1715,9 +1719,10 @@ async function boardRequest(action,payload){
 }
 
 async function handoff(kind){
+ const session=db
  const direct=!trial&&!!document.querySelector('meta[name=bogda-family]')
- const items=sorted(db.items.filter(x=>!x.done&&x.kind===kind&&matchesPerson(x)))
- const rows=items.map(x=>({kind,title:(x.title+(kind==='buy'&&x.qty?' — '+x.qty:'')).trim().replace(/\s+/g,' '),day:kind==='task'?x.day:''}))
+ const items=sorted(db.items.filter(x=>!x.done&&(x.kind===kind||direct&&kind==='task'&&x.kind==='event')&&matchesPerson(x)))
+ const rows=items.map(x=>({kind,title:(x.title+(kind==='buy'&&x.qty?' — '+x.qty:'')).trim().replace(/\s+/g,' '),day:kind==='task'?x.day:'',...(direct&&kind==='task'?{minutes:x.minutes||30,atTime:x.time||''}:{})}))
  const label=kind==='task'?'Дела':'Покупки'
  if(!rows.length)return dialog(label+' для семьи','<p>В этом списке нет открытых записей.</p>')
  const roster=direct?await boardRequest('roster',{}):null
@@ -1727,12 +1732,12 @@ async function handoff(kind){
  const account=roster?.people.find(p=>p.id===actor)
  if(direct&&!account)fail('Обновите страницу и войдите в семью заново.')
  const header=direct?'<p>Вы вошли как <b>'+esc(account.name)+'</b>. Копии увидят все участники доски «Вместе».</p>'+
-  select('who','Исполнитель на доске',Object.fromEntries([['','Все'],...roster.people.map(p=>[p.id,p.name])]),''):
+  select('who','Кому предложить · срок ответа 24 ч',Object.fromEntries([['','Все'],...roster.people.map(p=>[p.id,p.name])]),''):
   '<p>Выберите строки для копирования. Затем на доске «Вместе» откройте «'+(kind==='buy'?'Купить':'Дела')+'» → «Вставить список».</p>'
- dialog(label+' для семьи',header+'<small>Только показанные строки. Заметки, время, повторы и связи останутся в личном плане. До 50 строк за раз.</small>'+
+ dialog(label+' для семьи',header+'<small>Только показанные строки. Заметки, повторы и связи останутся в личном плане. До 50 строк за раз.</small>'+
   '<input type="search" id="pickSearch" aria-label="Отбор записей" placeholder="Найти в списке">'+
   '<div class="handoffList">'+rows.map((r,i)=>'<label class="proposal"><input name="pick'+i+'" type="checkbox" '+(r.title.length>160?'disabled':'')+'><span>'+esc(r.title)+
-  '<small>'+esc(r.day?fmt(r.day):'Покупка')+(r.title.length>160?' · сократите до 160 символов':'')+'</small></span></label>').join('')+'</div>',
+  '<small>'+esc(r.day?fmt(r.day):'Покупка')+(r.minutes?' · '+esc(r.atTime)+' · '+r.minutes+' мин':'')+(r.title.length>160?' · сократите до 160 символов':'')+'</small></span></label>').join('')+'</div>',
   direct?'Добавить на доску':'Подготовить текст',async v=>{
    const picked=rows.filter((_,i)=>v['pick'+i])
    if(!picked.length||picked.length>50)fail('Отметьте от 1 до 50 строк.')
@@ -1741,11 +1746,17 @@ async function handoff(kind){
     const body=picked.map(x=>(x.day?x.day+' | ':'')+x.title).join('\n')
     return dialog('Список для семьи','<label>Для раздела «'+(kind==='buy'?'Купить':'Дела')+'»<textarea id="shareText" rows="7" readonly>'+esc(body)+'</textarea></label>'+btn('sharecopy','Копировать','primary')+'<p>Вставьте текст в «Вставить список» на семейной доске. Изменения сохраняются только после подтверждения на доске.</p>')
    }
+   if(db!==session)fail('Дневник изменился. Повторите выбор.')
+   const selected=items.filter((_,i)=>v['pick'+i])
    const result=await boardRequest('batch',{actor,who:v.who,rows:picked})
-   dialog('Доска «Вместе»','<p>Добавлено · '+result.count+'<br>Пропущено совпадений · '+result.skipped+'</p><p>Личные записи остались без изменений. Отметки о выполнении ведутся отдельно.</p>'+
+   if(db!==session)return
+   const links=new Map((result.links||[]).map(r=>[selected[r.rowIndex].id,r.id]))
+   if(links.size)await commit({...db,items:db.items.map(x=>links.has(x.id)?{...x,boardCard:links.get(x.id),boardActor:actor}:x)})
+   dialog('Доска «Вместе»','<p>Добавлено · '+result.count+'<br>Пропущено совпадений · '+result.skipped+'</p><p>Статус доступен через «Ответы семьи». Завершение в дневнике подтверждается отдельно.</p>'+
     (result.batch?'<small>До закрытия окна можно убрать добавленные записи, которых ещё никто не касался.</small>':'')+btn('family','Открыть доску','pill'),
     result.batch?'Отменить добавление':null,async()=>{
      const r=await boardRequest('withdraw',{actor,batch:result.batch})
+     if(db&&r.removed)await commit({...db,items:db.items.map(x=>links.get(x.id)&&links.get(x.id)===x.boardCard?{...x,boardCard:undefined,boardActor:undefined}:x)})
      modal.close();toast('Удалено · '+r.removed+'   Сохранено с изменениями · '+r.kept)
     })
   })
@@ -1763,6 +1774,67 @@ async function handoff(kind){
  }
  modal.querySelector('form').onchange=updateSelection
  updateSelection()
+}
+
+function responseButton(){
+ return !trial&&document.querySelector('meta[name=bogda-family]')&&db.items.some(x=>x.boardCard)?btn('responses','Ответы семьи','pill'):''
+}
+async function familyResponses(){
+ if(trial||!document.querySelector('meta[name=bogda-family]'))return
+ const before=db
+ const board=await boardRequest('responses',{})
+ if(db!==before)return
+ const rows=db.items.filter(x=>x.boardActor===board.id&&x.boardCard)
+ const byId=new Map(board.cards.map(c=>[c.id,c]))
+ const finished=new Map()
+ const lines=rows.map((x,i)=>{
+  const c=byId.get(x.boardCard)
+  if(c?.done&&!x.done)finished.set(i,x)
+  const status=!c?'Связь недоступна':c.done?'Готово':c.who?'Взято в работу':({waiting:'Ждём ответа',expired:'Срок ответа истёк',declined:'Отказ',cancelled:'Отменено'})[c.status]||'Нет исполнителя'
+  return '<label class="proposal">'+(finished.has(i)?'<input type="checkbox" name="mark'+i+'">':'')+'<span>'+esc(x.title)+'<small>'+status+(c?.day?' · '+esc(c.day)+' '+esc(c.atTime):'')+(x.done?' · завершено в дневнике':'')+'</small></span></label>'
+ }).join('')
+ dialog('Ответы семьи','<p>Снимок на '+new Date().toLocaleTimeString('ru')+'. Изменения времени сверяйте вручную. Отметьте выполненные дела, чтобы завершить их и здесь.</p>'+ (lines||'<p>Нет связей с этим аккаунтом.</p>')+btn('family','Открыть доску','pill'),finished.size?'Завершить выбранное':null,async v=>{
+  const selected=[...finished].filter(([i])=>v['mark'+i]).map(([,x])=>x)
+  if(!selected.length)fail('Отметьте выполненные записи.')
+  const current=await boardRequest('responses',{})
+  if(db!==before||current.id!==board.id||selected.some(x=>!current.cards.some(c=>c.id===x.boardCard&&c.done&&c.rev===byId.get(c.id).rev)))fail('Состояние изменилось. Откройте ответы заново.')
+  let next=db.items
+  for(const x of selected)next=toggle(next,x)
+  await change(next,'Обновлено · '+selected.length)
+ })
+}
+
+const pilotFields={minutes:'Минуты на согласование и напоминания',plans:'Всего обязательств со сроком сегодня',missed:'Из них пропущено',offers:'Предложено другим со сроком сегодня',quiet:'Из них выполнено вовремя без ручных напоминаний'}
+function validPilot(rows){
+ return Array.isArray(rows)&&rows.length<=366&&new Set(rows.map(r=>r?.day)).size===rows.length&&rows.every(r=>r&&dateOK(r.day)&&['base','app'].includes(r.period)&&Object.keys(pilotFields).every(k=>Number.isInteger(r[k])&&r[k]>=0&&r[k]<=1440)&&r.missed<=r.plans&&r.offers<=r.plans&&r.quiet<=Math.min(r.offers,r.plans-r.missed))
+}
+function pilotLog(){
+ const rows=db.pilot||[]
+ const pct=(n,d)=>d?(100*n/d).toFixed(1)+'%':'нет данных'
+ const groups={base:'До BOGDA',app:'С BOGDA'}
+ const summary=Object.entries(groups).map(([key,label])=>{
+  const part=rows.filter(r=>r.period===key),sum=k=>part.reduce((a,r)=>a+r[k],0)
+  return '<p><b>'+label+' · дней '+part.length+'</b><br>Минут в день · '+(part.length?(sum('minutes')/part.length).toFixed(1):'—')+'<br>Без напоминаний · '+pct(sum('quiet'),sum('offers'))+' из '+sum('offers')+'<br>Срывы · '+pct(sum('missed'),sum('plans'))+' из '+sum('plans')+'</p>'
+ }).join('')
+ dialog('Дневник пилота','<p>Добровольный учёт в этом дневнике. Ведите 14 дней до начала и 28 дней с приложением. Повторная запись за день заменяет предыдущую.</p>'+summary+
+ '<label>Дата<input name="logDay" type="date" required max="'+today()+'" value="'+today()+'"></label>'+select('period','Период',groups,'base')+
+ Object.entries(pilotFields).map(([k,label])=>'<label>'+label+'<input name="'+k+'" type="number" required min="0" max="1440" value="0"></label>').join('')+
+ '<button type="button" id="exportPilot">Выгрузить только показатели</button><button id="clearPilot" type="button">Очистить замеры</button>','Сохранить день',async v=>{
+  const row={day:v.logDay,period:v.period}
+  for(const k of Object.keys(pilotFields))row[k]=Number(v[k])
+  const pilot=[...rows.filter(r=>r.day!==row.day),row]
+  if(!validPilot(pilot)||row.day>today())fail('Проверьте количество дел и дату. Хранится до 366 дней.')
+  await commit({...db,pilot});toast('Показатели сохранены')
+ })
+ const form=modal.querySelector('form').elements
+ form.logDay.onchange=()=>{
+  const r=rows.find(r=>r.day===form.logDay.value)
+  for(const k of Object.keys(pilotFields))form[k].value=r?.[k]??0
+  if(r)form.period.value=r.period
+ }
+ form.logDay.onchange()
+ $('#exportPilot').onclick=()=>download(JSON.stringify(rows.map(r=>Object.fromEntries(['day','period',...Object.keys(pilotFields)].map(k=>[k,r[k]])))),'BOGDA-pilot.json')
+ $('#clearPilot').onclick=()=>{if(confirm('Удалить все замеры из этого дневника?'))guard(()=>commit({...db,pilot:[]}))}
 }
 
 // Compare local calendar minutes, including spans that extend past midnight.
@@ -2296,7 +2368,7 @@ function parseIcalDate(value,params){
 function calendarEvents(text){
  if(typeof text!=='string'||text.length>1000000||!/^BEGIN:VCALENDAR\s*$/mi.test(text))fail('Выберите файл iCalendar (.ics) до 1 МБ')
  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)
- const events=[];let event=null,skipped=0,depth=0
+ const changes=[],events=[];let event=null,skipped=0,depth=0
  const unescape=v=>v.replace(/\\([nN,;\\])/g,(_,ch)=>/[nN]/.test(ch)?' ':ch).trim()
  for(const raw of lines){
  const line=raw.trimEnd()
@@ -2305,13 +2377,18 @@ function calendarEvents(text){
  if(line.startsWith('BEGIN:')){depth++;continue}
  if(line==='END:VEVENT'){
  const title=unescape(event.SUMMARY||''),d=event.DTSTART&&parseIcalDate(event.DTSTART.value,event.DTSTART.params)
+ const uid=event.UID&&event.UID.length<=255?event.UID:''
+ const sequence=/^\d{1,9}$/.test(event.SEQUENCE||'')?Number(event.SEQUENCE):0
+ if(event.STATUS==='CANCELLED'&&uid&&!event['RECURRENCE-ID']&&!event.RRULE&&!event.RDATE){
+  changes.push({externalId:uid,sequence,cancel:true});event=null;continue
+ }
  if(!d||!title||title.length>300||event.RRULE||event.RDATE||event['RECURRENCE-ID']||event.STATUS==='CANCELLED'){skipped++;event=null;continue}
  let minutes=0
  if(event.DTEND&&d.time){
   const end=parseIcalDate(event.DTEND.value,event.DTEND.params)
   if(end?.time){const n=Math.round((new Date(end.day+'T'+end.time)-new Date(d.day+'T'+d.time))/60000);if(n>0&&n<=480)minutes=n}
  }
- events.push({kind:'event',id:uuid(),title,day:d.day,time:d.time,minutes,area:'family',owner:person})
+ events.push({externalId:uid,sequence,kind:'event',id:uuid(),title,day:d.day,time:d.time,minutes,area:'family',owner:person})
  event=null;continue
  }
  if(line.startsWith('END:')){depth=Math.max(0,depth-1);continue}
@@ -2319,28 +2396,51 @@ function calendarEvents(text){
  const ix=line.indexOf(':');if(ix<0)continue
  const key=line.slice(0,ix).split(';')[0].toUpperCase(),value=line.slice(ix+1)
  if(key==='DTSTART'||key==='DTEND')event[key]={value,params:line.slice(0,ix)}
- else if(['SUMMARY','RRULE','RDATE','RECURRENCE-ID','STATUS'].includes(key))event[key]=value
+ else if(['UID','SEQUENCE','SUMMARY','RRULE','RDATE','RECURRENCE-ID','STATUS'].includes(key))event[key]=value
  }
- return {events,skipped}
+ return {events,skipped,changes}
 }
 function importCalendar(text){
  if(!db)return toast('Сначала откройте ежедневник')
  try{
-  const {events,skipped}=calendarEvents(text)
+  const original=db
+  const {events,changes,skipped}=calendarEvents(text)
   const makeKey=x=>[x.title.toLowerCase(),x.day,x.time||'',x.owner||''].join('\0')
-  const seen=new Set(db.items.filter(i=>i.kind==='event').map(makeKey))
-  const unique=[]
-  for(const x of events){const k=makeKey(x);if(!seen.has(k)){unique.push(x);seen.add(k)}}
-  if(unique.length>100)fail('Импортируйте не более 100 новых событий за один раз')
-  const dup=events.length-unique.length
-  dialog('Импорт календаря','<p>Новых событий: '+unique.length+'. Повторов: '+dup+'. Пропущено: '+skipped+'.</p><small>Поддерживаются отдельные события на дату, местное время, UTC и известные часовые пояса. Повторения, отмены и неоднозначные даты/часы пропускаются. Проверьте дата/время перед добавлением.</small>'+
-   unique.map((x,i)=>'<label class="importrow"><input type="checkbox" name="item'+i+'" checked><span><strong>'+esc(x.title)+'</strong><small>'+esc(fmt(x.day)+' '+x.time)+'</small></span></label>').join(''), unique.length?'Добавить выбранные':null, v=>{
+  const prior=db.items.filter(i=>i.kind==='event')
+  const seen=new Set(prior.map(makeKey)),unique=[],edits=[],counts=new Map()
+  const incoming=[...events,...changes]
+  for(const x of incoming)if(x.externalId)counts.set(x.externalId,(counts.get(x.externalId)||0)+1)
+  const indexed=new Map()
+  for(const x of prior)if(x.externalId&&(x.owner||'')===(person||''))indexed.set(x.externalId,indexed.has(x.externalId)?null:x)
+  let ignored=skipped,dup=0
+  for(const x of incoming){
+   const key=x.externalId,old=key?indexed.get(key):undefined
+   if(key&&counts.get(key)>1||old===null||x.cancel&&!old){ignored++;continue}
+   if(old){
+    if(old.done||old.generated||repeatLabel[old.repeat]||x.sequence<(old.sequence||0)||x.cancel&&db.items.some(i=>i.after===old.id||i.previous===old.id)){ignored++;continue}
+    if(!x.cancel&&makeKey(x)===makeKey(old)&&x.minutes===old.minutes&&x.sequence===(old.sequence||0)){dup++;continue}
+    if(!x.cancel&&makeKey(x)!==makeKey(old)&&seen.has(makeKey(x))){ignored++;continue}
+    edits.push({old,x})
+    if(!x.cancel)seen.add(makeKey(x))
+   }else if(!seen.has(makeKey(x))){unique.push(x);seen.add(makeKey(x))}
+   else dup++
+  }
+  if(unique.length+edits.length>100)fail('Импортируйте до 100 изменений за один раз')
+  const describe=x=>esc(x.title+' · '+fmt(x.day)+' '+(x.time||'')+(x.minutes?' · '+x.minutes+' мин':''))
+  dialog('Импорт календаря','<p>Новых событий: '+unique.length+'. Повторов: '+dup+'. Пропущено: '+ignored+'. Изменений: '+edits.length+'.</p><small>Переносы и отмены отдельных событий с тем же UID отмечайте вручную. Общая доска не изменится. Серии, неоднозначные часы и устаревшие версии пропускаются.</small>'+
+   edits.map(({old,x},i)=>'<label class="importrow"><input type="checkbox" name="edit'+i+'"><span><strong>'+(x.cancel?'Отменить':'Изменить')+'</strong><small>'+describe(old)+'</small>'+(x.cancel?'':'<small>→ '+describe(x)+'</small>')+'</span></label>').join('')+
+   unique.map((x,i)=>'<label class="importrow"><input type="checkbox" name="item'+i+'" checked><span>'+describe(x)+'</span></label>').join(''), unique.length+edits.length?'Применить выбранное':null,v=>{
+   if(original!==db)fail('Дневник изменился. Откройте файл заново.')
    const chosen=unique.filter((_,i)=>v['item'+i])
-   if(!chosen.length)fail('Выберите хотя бы одно событие')
-   const current=new Set(db.items.filter(i=>i.kind==='event').map(makeKey))
-   const items=chosen.filter(x=>!current.has(makeKey(x)))
-   if(!items.length)fail('Эти события уже есть')
-   return change([...db.items,...items],'Добавлено событий — '+items.length)
+   const updates=new Map(edits.filter((_,i)=>v['edit'+i]).map(({old,x})=>[old.id,x]))
+   if(!chosen.length&&!updates.size)fail('Выберите хотя бы одно событие')
+   const items=db.items.flatMap(old=>{
+    const x=updates.get(old.id)
+    if(!x)return [old]
+    if(x.cancel)return []
+    return [{...old,title:x.title,day:x.day,time:x.time,minutes:x.minutes,sequence:x.sequence}]
+   })
+   return change([...items,...chosen],'Изменений · '+(chosen.length+updates.size))
   })
  }catch(e){toast(e.user||'Не удалось прочитать календарь')}
 }
@@ -3116,5 +3216,85 @@ try{
   if(openYear)yearPlanner()
  }
 }catch{main.textContent='Нет доступа к шифрованию или хранилищу. Откройте файл в актуальном Chrome или Edge в обычном режиме.'}
+
+// Only dated, unclaimed tasks enter a proposal. Limits are explicitly granted
+// by each member for specific dates. Never infer availability from a blank day.
+function propose(cards,availability,days){
+ const used=new Map(),week=new Map(),open=[]
+ const occupied=new Map()
+ const windowOf=c=>{
+  if(!c.atTime||!c.day)return null
+  const [h,m]=c.atTime.split(':').map(Number)
+  const start=Date.parse(c.day)/60000+h*60+m
+  return [start-(c.travel??0),start+(c.minutes??30)]
+ }
+ const conflict=(c,id)=>{
+  const span=windowOf(c)
+  return span&&occupied.get(id)?.some(([a,b])=>span[0]<b&&a<span[1])
+ }
+ const cost=c=>(c.minutes??30)+(c.travel??0)
+ const load=(day,id)=>used.get(day+id)||{n:0,total:0}
+ function reserve(c,id){
+  const {n,total}=load(c.day,id)
+  used.set(c.day+id,{n:n+1,total:total+cost(c)})
+  week.set(id,(week.get(id)||0)+cost(c))
+ }
+ for(const c of cards){
+  if(c.kind!=='task')continue
+  const id=c.who||(c.status==='waiting'&&c.recipient)
+  if(id&&c.atTime&&c.day&&!c.done){
+   if(!occupied.has(id))occupied.set(id,[])
+   occupied.get(id).push(windowOf(c))
+  }
+  if(!days.includes(c.day))continue
+  if(id)reserve(c,id)
+  else if(!c.done&&!c.status)open.push(c)
+ }
+ const rows=[]
+ for(const c of open.sort((a,b)=>a.day.localeCompare(b.day)||cost(b)-cost(a)||a.id.localeCompare(b.id))){
+  const candidates=availability.filter(a=>a.day===c.day).map(a=>({...a,...load(c.day,a.person),week:week.get(a.person)||0}))
+   .filter(a=>!conflict(c,a.person)&&a.n<a.capacity&&a.total+cost(c)<=(a.budget??1440))
+   .sort((a,b)=>a.week-b.week||a.total-b.total||a.n/a.capacity-b.n/b.capacity||a.person.localeCompare(b.person))
+  if(!candidates.length)continue
+  const {person,n,capacity}=candidates[0]
+  rows.push({id:c.id,rev:c.rev,who:person,day:c.day,title:c.title,slot:n+1,capacity,cost:cost(c)})
+  reserve(c,person)
+  if(windowOf(c)){
+   if(!occupied.has(person))occupied.set(person,[])
+   occupied.get(person).push(windowOf(c))
+  }
+  if(rows.length===50)break
+ }
+ return {rows,remaining:open.length-rows.length}
+}
+
+// Offline review uses exactly the same proposal engine as the board.
+function balanceDay(){
+ const people=db.people.filter(p=>profileOf(p)?.role!=='Ребёнок')
+ if(!people.length)return dialog('Семейный день','<p>Добавьте взрослого в разделе «Ещё».</p>')
+ const before=db
+ dialog('Распределить день','<p>Укажите, сколько минут каждый взрослый согласен выделить на все дела. Ноль означает выходной или смену. Для записей без оценки считаем 30 минут.</p>'+
+ field('when','День',today(),'date',true)+people.map((p,i)=>'<label>'+esc(p)+' · минут<input type="number" min="0" max="1440" required name="cap'+i+'" value="0"></label>').join('')+
+ '<small>В расчёте участвуют все профили дневника, независимо от фильтра. Не передаём детские записи, встречи и дела, связанные с доской. Пока нет согласия, оставьте дело свободным.</small>','Показать вариант',v=>{
+  if(!dateOK(v.when))fail('Проверьте дату.')
+  const limits=people.map((person,i)=>({person,budget:+v['cap'+i],capacity:10000,day:v.when})).filter(a=>a.budget)
+  if(!limits.length)fail('Укажите доступные минуты хотя бы для одного взрослого.')
+  const cards=db.items.filter(x=>actionable(x)&&(x.owner||x.kind==='task'&&!x.boardCard&&!x.child&&!blocked(x)&&!['kids','health','money'].includes(x.area)&&!['Дети','Здоровье','Финансы'].includes(x.cluster))).map(x=>({kind:'task',id:x.id,day:x.day,who:x.owner||'',atTime:x.time||'',minutes:x.minutes||30,done:x.done,title:x.title}))
+  const {rows,remaining}=propose(cards,limits,[v.when])
+  dialog('План на '+fmt(v.when),'<p>Только в этом дневнике. Отметьте согласованные дела. Уведомления не отправляются.</p>'+
+   limits.map(a=>{
+    const used=cards.filter(c=>c.who===a.person&&c.day===v.when).reduce((n,c)=>n+c.minutes,0)
+    const proposed=rows.filter(r=>r.who===a.person)
+    const total=used+proposed.reduce((n,r)=>n+r.cost,0)
+    return '<section><strong>'+esc(a.person)+'</strong><p>Уже занято '+used+' мин · с предложениями '+total+' из '+a.budget+' мин</p>'+
+     proposed.map(r=>'<label class="proposal"><input type="checkbox" name="agree'+rows.indexOf(r)+'"><span>'+esc(r.title)+'<small>'+r.cost+' мин</small></span></label>').join('')+'</section>'
+   }).join('')+'<p>Свободных дел без предложения · '+remaining+'</p>'+btn('balance','Изменить лимиты','pill'),rows.length?'Применить согласованное':null,selected=>{
+    if(db!==before)fail('План изменился. Повторите расчёт.')
+    const owners=new Map(rows.filter((r,i)=>selected['agree'+i]).map(r=>[r.id,r.who]))
+    if(!owners.size)fail('Отметьте согласованные дела.')
+    return change(db.items.map(x=>owners.has(x.id)?{...x,owner:owners.get(x.id)}:x),'Распределено · '+owners.size)
+   })
+ })
+}
 
 </script></html>

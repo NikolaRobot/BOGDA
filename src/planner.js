@@ -48,6 +48,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle(
 addEventListener('pageshow',e=>{if(e.persisted&&db)location.reload()})
 function dateOK(s){return typeof s==='string'&&/^[1-9]\d{3}-\d\d-\d\d$/.test(s)&&iso(date(s))===s}
 function valid(d){
+ if(d?.pilot!==undefined&&!validPilot(d.pilot))return false
  if(!d||!Array.isArray(d.items)||!Array.isArray(d.people)||!d.people.length||!d.people.every(p=>typeof p==='string'&&p.trim()&&p.length<=40))return false
  if(!validProfiles(d))return false
  if(d.skin!==undefined&&!['','shtab','project','orchestra'].includes(d.skin))return false

@@ -5,6 +5,7 @@ COPY web web/
 COPY design design/
 COPY landing landing/
 COPY src src/
+COPY server/balance.mjs server/
 ARG FAMILY_HOST
 RUN mkdir -p mobile/assets && python build.py && python prepare_site.py /public && \
     python -c 'import json,os,pathlib; pathlib.Path("/public/config.js").write_text("window.BOGDA_FAMILY_ORIGIN = "+json.dumps("https://"+os.environ["FAMILY_HOST"])+"\n")'

@@ -1,3 +1,4 @@
+import {restrictedText} from './privacy.mjs'
 // Staff handle volunteered ticket text only. No passkeys, contacts, boards or chat history in model requests.
 import {validateDraft} from './draft.mjs'
 
@@ -44,6 +45,7 @@ export function supportAPI({db,run,get,all,tx,check,limit,clean,token,send=fetch
    check(!staff&&me.role!=='reader',403)
    check(['buy','task'].includes(v.kind)&&dayOK(v.today))
   }
+  check(!restrictedText(text),422)
   limit('support-ai:'+me.id,4)
   limit('support-ai-total',30)
   check(active<3,429)
@@ -65,6 +67,7 @@ export function supportAPI({db,run,get,all,tx,check,limit,clean,token,send=fetch
    const item=(await res.json()).choices?.[0]
    if(item?.finish_reason!=='stop'||typeof item.message?.content!=='string')throw Error()
    const data=JSON.parse(item.message.content)
+   if(restrictedText(JSON.stringify(data)))throw Error('Private output')
    if(reply)return {answer:clean(data.answer,1200)}
    return {rows:validateDraft(data,v.kind)}
   }catch{throw {status:503}}finally{active--}

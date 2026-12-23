@@ -28,5 +28,12 @@ with sync_playwright() as pw:
  assert p.evaluate('db.items.length===3')
  p.evaluate('s=>importCalendar(s)',calendar)
  assert 'Новых событий: 0. Повторов: 3.' in p.inner_text('dialog')
+ p.click('dialog [data-act=close]')
+ for change in ['SEQUENCE:2\nDTSTART:20261225T173000\nSUMMARY:Перенос','SEQUENCE:3\nSTATUS:CANCELLED']:
+  p.evaluate('s=>importCalendar(s)','BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:test1\n'+change+'\nEND:VEVENT\nEND:VCALENDAR')
+  assert not p.is_checked('[name=edit0]')
+  p.check('[name=edit0]');p.click('dialog form button.primary');p.wait_for_selector('dialog',state='hidden')
+  if 'CANCELLED' in change:assert p.evaluate('db.items.length===2')
+  else:assert p.evaluate("db.items.length===3&&db.items[0].time==='17:30'")
  print('ICS import: preview, selection, duration, dedup and unsupported event rejection OK')
  b.close()

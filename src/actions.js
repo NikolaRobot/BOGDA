@@ -86,7 +86,7 @@ function toggle(items,x,t=today()){
  if(actionable(x))applyPurchase(a,x)
  if(repeatLabel[x.repeat]&&!a.some(i=>i.previous===x.id&&i.kind===x.kind)){
  const next=nextDate(x,t)
- a.push({...x,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
+ a.push({...x,boardCard:undefined,boardActor:undefined,stage:'plan',anchor:x.anchor||x.day,id:uuid(),previous:x.id,after:'',generated:true,edited:false,day:next,done:false,completed:''})
  }
  return a
 }
@@ -116,6 +116,9 @@ function act(action){
  const [a,id]=action.split(':'),x=db?.items.find(i=>i.id===id)
  if(trial&&['voice','sharetelegram','sharewhatsapp','sharenative','cloud','export','password','wipe','restore','notify','homeread','homeconfig','push','pull','drop','homeopen'].includes(a))fail('Эта функция доступна в личном ежедневнике.')
  switch(a){
+ case 'responses':return familyResponses()
+ case 'balance':return balanceDay()
+ case 'pilot':return pilotLog()
  case 'handoff':return handoff(id)
  case 'auditWeek':return auditWeek()
  case 'dayReview':return dayReview(id)

@@ -62,6 +62,9 @@ assert.equal((await api(reader,'List',{status:'closed'})).tickets.length,1)
 const task={kind:'task',today:'2026-12-22',text:'Купить хлеб завтра',consent:true}
 payload={rows:[{title:'Купить хлеб',day:'2026-12-23'}]}
 assert.deepEqual(await api(owner,'Draft',task),payload)
+const sent=requests.length
+await denied(api(owner,'Draft',{...task,text:'Отправить на user@example.org'}),422)
+assert.equal(requests.length,sent)
 payload.rows[0].day='2026-02-30'
 await denied(api(owner,'Draft',task),503)
 await denied(supportAPI({...config,key:''})('supportDraft',owner,{...task,actor:owner.id}),403)

@@ -36,6 +36,9 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
   member=enter('Папа',api(owner,'invite',role='member')['code'])
   mid=api(member,'state')['id']
   api(owner,'add',title='Футбол',kind='task',who=mid)
+  offer=api(member,'state')['cards'][0]
+  assert not offer['who'] and offer['recipient']==mid
+  api(member,'accept',actor=mid,id=offer['id'],rev=offer['rev'])
   member.click('[data-tab=account]')
   member.click('#security >> xpath=../summary')
   member.fill('#security [name=login]','old-profile')

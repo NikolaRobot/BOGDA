@@ -23,7 +23,7 @@ function parseIcalDate(value,params){
 function calendarEvents(text){
  if(typeof text!=='string'||text.length>1000000||!/^BEGIN:VCALENDAR\s*$/mi.test(text))fail('Выберите файл iCalendar (.ics) до 1 МБ')
  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)
- const events=[];let event=null,skipped=0,depth=0
+ const changes=[],events=[];let event=null,skipped=0,depth=0
  const unescape=v=>v.replace(/\\([nN,;\\])/g,(_,ch)=>/[nN]/.test(ch)?' ':ch).trim()
  for(const raw of lines){
  const line=raw.trimEnd()
@@ -32,13 +32,18 @@ function calendarEvents(text){
  if(line.startsWith('BEGIN:')){depth++;continue}
  if(line==='END:VEVENT'){
  const title=unescape(event.SUMMARY||''),d=event.DTSTART&&parseIcalDate(event.DTSTART.value,event.DTSTART.params)
+ const uid=event.UID&&event.UID.length<=255?event.UID:''
+ const sequence=/^\d{1,9}$/.test(event.SEQUENCE||'')?Number(event.SEQUENCE):0
+ if(event.STATUS==='CANCELLED'&&uid&&!event['RECURRENCE-ID']&&!event.RRULE&&!event.RDATE){
+  changes.push({externalId:uid,sequence,cancel:true});event=null;continue
+ }
  if(!d||!title||title.length>300||event.RRULE||event.RDATE||event['RECURRENCE-ID']||event.STATUS==='CANCELLED'){skipped++;event=null;continue}
  let minutes=0
  if(event.DTEND&&d.time){
   const end=parseIcalDate(event.DTEND.value,event.DTEND.params)
   if(end?.time){const n=Math.round((new Date(end.day+'T'+end.time)-new Date(d.day+'T'+d.time))/60000);if(n>0&&n<=480)minutes=n}
  }
- events.push({kind:'event',id:uuid(),title,day:d.day,time:d.time,minutes,area:'family',owner:person})
+ events.push({externalId:uid,sequence,kind:'event',id:uuid(),title,day:d.day,time:d.time,minutes,area:'family',owner:person})
  event=null;continue
  }
  if(line.startsWith('END:')){depth=Math.max(0,depth-1);continue}
@@ -46,28 +51,51 @@ function calendarEvents(text){
  const ix=line.indexOf(':');if(ix<0)continue
  const key=line.slice(0,ix).split(';')[0].toUpperCase(),value=line.slice(ix+1)
  if(key==='DTSTART'||key==='DTEND')event[key]={value,params:line.slice(0,ix)}
- else if(['SUMMARY','RRULE','RDATE','RECURRENCE-ID','STATUS'].includes(key))event[key]=value
+ else if(['UID','SEQUENCE','SUMMARY','RRULE','RDATE','RECURRENCE-ID','STATUS'].includes(key))event[key]=value
  }
- return {events,skipped}
+ return {events,skipped,changes}
 }
 function importCalendar(text){
  if(!db)return toast('Сначала откройте ежедневник')
  try{
-  const {events,skipped}=calendarEvents(text)
+  const original=db
+  const {events,changes,skipped}=calendarEvents(text)
   const makeKey=x=>[x.title.toLowerCase(),x.day,x.time||'',x.owner||''].join('\0')
-  const seen=new Set(db.items.filter(i=>i.kind==='event').map(makeKey))
-  const unique=[]
-  for(const x of events){const k=makeKey(x);if(!seen.has(k)){unique.push(x);seen.add(k)}}
-  if(unique.length>100)fail('Импортируйте не более 100 новых событий за один раз')
-  const dup=events.length-unique.length
-  dialog('Импорт календаря','<p>Новых событий: '+unique.length+'. Повторов: '+dup+'. Пропущено: '+skipped+'.</p><small>Поддерживаются отдельные события на дату, местное время, UTC и известные часовые пояса. Повторения, отмены и неоднозначные даты/часы пропускаются. Проверьте дата/время перед добавлением.</small>'+
-   unique.map((x,i)=>'<label class="importrow"><input type="checkbox" name="item'+i+'" checked><span><strong>'+esc(x.title)+'</strong><small>'+esc(fmt(x.day)+' '+x.time)+'</small></span></label>').join(''), unique.length?'Добавить выбранные':null, v=>{
+  const prior=db.items.filter(i=>i.kind==='event')
+  const seen=new Set(prior.map(makeKey)),unique=[],edits=[],counts=new Map()
+  const incoming=[...events,...changes]
+  for(const x of incoming)if(x.externalId)counts.set(x.externalId,(counts.get(x.externalId)||0)+1)
+  const indexed=new Map()
+  for(const x of prior)if(x.externalId&&(x.owner||'')===(person||''))indexed.set(x.externalId,indexed.has(x.externalId)?null:x)
+  let ignored=skipped,dup=0
+  for(const x of incoming){
+   const key=x.externalId,old=key?indexed.get(key):undefined
+   if(key&&counts.get(key)>1||old===null||x.cancel&&!old){ignored++;continue}
+   if(old){
+    if(old.done||old.generated||repeatLabel[old.repeat]||x.sequence<(old.sequence||0)||x.cancel&&db.items.some(i=>i.after===old.id||i.previous===old.id)){ignored++;continue}
+    if(!x.cancel&&makeKey(x)===makeKey(old)&&x.minutes===old.minutes&&x.sequence===(old.sequence||0)){dup++;continue}
+    if(!x.cancel&&makeKey(x)!==makeKey(old)&&seen.has(makeKey(x))){ignored++;continue}
+    edits.push({old,x})
+    if(!x.cancel)seen.add(makeKey(x))
+   }else if(!seen.has(makeKey(x))){unique.push(x);seen.add(makeKey(x))}
+   else dup++
+  }
+  if(unique.length+edits.length>100)fail('Импортируйте до 100 изменений за один раз')
+  const describe=x=>esc(x.title+' · '+fmt(x.day)+' '+(x.time||'')+(x.minutes?' · '+x.minutes+' мин':''))
+  dialog('Импорт календаря','<p>Новых событий: '+unique.length+'. Повторов: '+dup+'. Пропущено: '+ignored+'. Изменений: '+edits.length+'.</p><small>Переносы и отмены отдельных событий с тем же UID отмечайте вручную. Общая доска не изменится. Серии, неоднозначные часы и устаревшие версии пропускаются.</small>'+
+   edits.map(({old,x},i)=>'<label class="importrow"><input type="checkbox" name="edit'+i+'"><span><strong>'+(x.cancel?'Отменить':'Изменить')+'</strong><small>'+describe(old)+'</small>'+(x.cancel?'':'<small>→ '+describe(x)+'</small>')+'</span></label>').join('')+
+   unique.map((x,i)=>'<label class="importrow"><input type="checkbox" name="item'+i+'" checked><span>'+describe(x)+'</span></label>').join(''), unique.length+edits.length?'Применить выбранное':null,v=>{
+   if(original!==db)fail('Дневник изменился. Откройте файл заново.')
    const chosen=unique.filter((_,i)=>v['item'+i])
-   if(!chosen.length)fail('Выберите хотя бы одно событие')
-   const current=new Set(db.items.filter(i=>i.kind==='event').map(makeKey))
-   const items=chosen.filter(x=>!current.has(makeKey(x)))
-   if(!items.length)fail('Эти события уже есть')
-   return change([...db.items,...items],'Добавлено событий — '+items.length)
+   const updates=new Map(edits.filter((_,i)=>v['edit'+i]).map(({old,x})=>[old.id,x]))
+   if(!chosen.length&&!updates.size)fail('Выберите хотя бы одно событие')
+   const items=db.items.flatMap(old=>{
+    const x=updates.get(old.id)
+    if(!x)return [old]
+    if(x.cancel)return []
+    return [{...old,title:x.title,day:x.day,time:x.time,minutes:x.minutes,sequence:x.sequence}]
+   })
+   return change([...items,...chosen],'Изменений · '+(chosen.length+updates.size))
   })
  }catch(e){toast(e.user||'Не удалось прочитать календарь')}
 }

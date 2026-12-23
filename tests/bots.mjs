@@ -11,6 +11,7 @@ db.exec(`PRAGMA foreign_keys=ON;
  INSERT INTO cards VALUES('one','task','',0,'Private'),('one','task','a',0,'Private'),
  ('one','task','b',0,'Private'),('one','buy','',0,'Private'),
  ('one','buy','a',1,'Private'),('two','task','',0,'Private');`)
+db.exec("ALTER TABLE cards ADD COLUMN id; UPDATE cards SET id=rowid; CREATE TABLE proposals(card,recipient,status,untilMs); INSERT INTO proposals VALUES(1,'a','waiting',9999999999999)")
 const env={TELEGRAM_BOT_TOKEN:'123:sample',MAX_BOT_TOKEN:'sample2',
  TELEGRAM_WEBHOOK_SECRET:'a'.repeat(40),MAX_WEBHOOK_SECRET:'b'.repeat(40)}
 const config=configuration(env),out=[]

@@ -1,3 +1,4 @@
+import {coordination} from './coordination.mjs'
 import {passwords} from './passwords.mjs'
 import {accounts} from './accounts.mjs'
 import {supportAPI} from './support.mjs'
@@ -32,6 +33,7 @@ if(hasTable('cards')&&!hasTable('availability')&&(!process.argv[2]||process.argv
 }
 if(hasTable('availability')&&!hasTable('recovery'))console.error('Verified pre-upgrade copy:',await snapshot('before-v31'))
 if(hasTable('recovery')&&!hasTable('passwords')&&!process.argv[2]?.match(/^(backup|list)$/))console.error('Verified pre-upgrade copy:',await snapshot('before-v32'))
+if(hasTable('passwords')&&!hasTable('proposals')&&(!process.argv[2]||process.argv[2]==='local'))console.error('Verified pre-upgrade copy:',await snapshot('before-v33'))
 db.exec(`PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS people(id TEXT PRIMARY KEY,family TEXT,name TEXT,role TEXT,cred TEXT UNIQUE,pub BLOB,counter INTEGER,UNIQUE(family,name));
 CREATE TABLE IF NOT EXISTS codes(hash TEXT PRIMARY KEY,family TEXT,role TEXT,expires INTEGER);
@@ -91,7 +93,8 @@ function tx(fn){
  try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}
 }
 const support=supportAPI({db,run,get,all,tx,check,limit,clean,token})
-const rotation=rotationAPI({db,run,get,all,tx,check,token})
+const coord=coordination({db,run,get,all,check,now})
+const rotation=rotationAPI({coord,db,run,get,all,tx,check,token})
 async function api(req,res,act,v){
  const sid=hash(('; '+(req.headers.cookie||'')).split('; '+cookie+'=')[1]?.split(';')[0]||'')
  function set(s,ttl){res.setHeader('Set-Cookie',cookie+'='+s+'; Path=/; HttpOnly; SameSite=Strict'+(ttl===null?'':'; Max-Age='+ttl)+(cookie==='bogda_dev'?'':'; Secure'))}
@@ -155,10 +158,14 @@ async function api(req,res,act,v){
  if(act==='changePassword')return credentials.change(me,v,sid,set)
  if(['recoveryCode','revokeRecovery','logoutOthers','ban','unban','rename','setWords','inviteStaff'].includes(act))return account.manage(act,me,v,sid)
  if(act.startsWith('support'))return support(act,me,v)
+ if(!staff&&get("SELECT 1 FROM proposals WHERE status='waiting' AND untilMs<=? LIMIT 1",now()))tx(()=>coord.expire(f))
+ if(['offer','accept','decline','cancelOffer','reschedule'].includes(act)){
+  check(!staff,403);return tx(()=>coord.change(me,v,act))
+ }
  if(act==='state'){
   const people=me.role==='support'?[{id:me.id,name:me.name,role:me.role}]:all('SELECT id,name,role FROM active WHERE family=?',f)
   return {authInfo:chatSession?{chat:true}:authInfo,...account.info(me),staff,deepseek:!!process.env.DEEPSEEK_API_KEY,drafts:!staff&&draftsEnabled,id:me.id,role:me.role,people,
-   cards:staff?[]:all('SELECT id,kind,title,day,who,ingredients,done,author,rev FROM cards WHERE family=? ORDER BY rowid DESC',f),
+   cards:staff?[]:coord.cards(f),
    comments:staff?[]:all('SELECT card,comments.author,body FROM comments JOIN cards ON cards.id=card WHERE family=? ORDER BY comments.rowid',f)}
  }
  check(!staff,403)
@@ -170,6 +177,7 @@ async function api(req,res,act,v){
   return draft(v)
  }
  if(['rotation','setAvailability','assignBatch','unassignBatch'].includes(act))return rotation(act,me,v)
+ if(act==='responses')return {id:me.id,cards:coord.cards(f).filter(c=>c.author===me.id).map(({id,rev,day,atTime,done,who,status})=>({id,rev,day,atTime,done,who:!!who,status}))}
  if(act==='roster')return {id:me.id,role:me.role,people:all('SELECT id,name FROM active WHERE family=? AND role<>?',f,'reader')}
  if(act==='batch'||act==='withdraw'){
   check(v.actor===me.id,409)
@@ -192,11 +200,13 @@ async function api(req,res,act,v){
  }
  check(me.role!=='reader',403)
  const items=()=>get('SELECT count(*) n FROM cards WHERE family=?',f).n
- function add(kind,title,day='',who='',ingredients=''){
+ function add(kind,title,day='',who='',ingredients='',params={}){
  account.moderate(f,title,ingredients)
  check(items()<1000,413)
  const id=randomUUID()
- run('INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?,1)',id,f,kind,title,day,who,ingredients,0,me.id)
+ run('INSERT INTO cards VALUES(?,?,?,?,?,?,?,?,?,1)',id,f,kind,title,day,who===me.id||kind==='meal'?who:'',ingredients,0,me.id)
+ if(kind==='task')coord.effort(id,params)
+ if(who&&who!==me.id&&kind!=='meal')coord.invite(id,me,who,v.until)
  return id
  }
  const validDay=day=>/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day
@@ -214,18 +224,19 @@ async function api(req,res,act,v){
    const norm=x=>x.trim().toLowerCase().replace(/\s+/g,' ')
    const key=x=>JSON.stringify([x.kind,x.day,norm(x.title)])
    const seen=new Set(all("SELECT kind,day,title FROM cards WHERE family=? AND done=0",f).map(key))
-   let count=0
-   for(const row of v.rows){
+   let count=0;const links=[]
+   for(const [rowIndex,row] of v.rows.entries()){
     check(row&&['buy','task'].includes(row.kind))
     const title=clean(row.title,160),day=clean(row.day||'',10,0)
     check(!day||row.kind==='task'&&validDay(day))
     const k=key({kind:row.kind,title,day})
     if(seen.has(k))continue
-    const id=add(row.kind,title,day,who)
+    const id=add(row.kind,title,day,who,'',row)
+    links.push({id,rowIndex})
     run('INSERT INTO batches VALUES(?,?)',batch,id)
     seen.add(k);count++
    }
-   return {count,skipped:v.rows.length-count,batch:count?batch:null}
+   return {links,count,skipped:v.rows.length-count,batch:count?batch:null}
   })
  }
  if(act==='add'){
@@ -233,13 +244,29 @@ async function api(req,res,act,v){
  const day=clean(v.day||'',10,v.kind==='meal'?10:0),who=clean(v.who||'',36,0)
  check(!day||validDay(day))
  if(who)check(get('SELECT 1 FROM active WHERE family=? AND id=? AND role<>?',f,who,'reader'))
- add(v.kind,clean(v.title,160),day,who,v.kind==='meal'?clean(v.ingredients||'',600,0):'');return {}
+ return tx(()=>{
+  const {requestId}=v
+  if(requestId!==undefined){
+   check(v.actor===me.id,409)
+   check(typeof requestId==='string'&&/^[a-f0-9-]{36}$/.test(requestId))
+   const prior=get('SELECT card,fingerprint FROM created_cards WHERE actor=? AND request=?',me.id,requestId)
+   if(prior){check(prior.fingerprint===hash(JSON.stringify(v)),409);return {id:prior.card}}
+  }
+  const id=add(v.kind,clean(v.title,160),day,who,v.kind==='meal'?clean(v.ingredients||'',600,0):'',v)
+  if(requestId)run('INSERT INTO created_cards VALUES(?,?,?,?)',me.id,requestId,hash(JSON.stringify(v)),id)
+  return {id}
+ })
  }
  const card=get('SELECT * FROM cards WHERE id=? AND family=?',v.id,f);check(card,404)
  check(card.rev===v.rev,409)
+ if(['claim','toggle'].includes(act)){
+  check(!get("SELECT 1 FROM proposals WHERE card=? AND status='waiting'",card.id),409)
+  if(act==='toggle'&&card.kind!=='meal')check(!card.who||card.who===me.id,403)
+ }
  if(act==='claim'||act==='release'){
  check(!card.done&&['task','buy'].includes(card.kind),409)
  check(act==='claim'?!card.who:card.who===me.id,409)
+ run('DELETE FROM proposals WHERE card=?',card.id)
  run('UPDATE cards SET who=?,rev=rev+1 WHERE id=?',act==='claim'?me.id:'',card.id)
  }else if(act==='toggle')run('UPDATE cards SET done=1-done,rev=rev+1 WHERE id=?',card.id)
  else if(act==='delete'){check(owner||card.author===me.id,403);run('DELETE FROM cards WHERE id=?',card.id)}
@@ -301,7 +328,7 @@ http.createServer({requestTimeout:15000,headersTimeout:10000},async(req,res)=>{
  res.setHeader('Content-Type','application/json');res.end(JSON.stringify(result))
  }catch(e){res.writeHead([400,401,403,404,409,413,422,429,503].includes(e.status)?e.status:400);res.end('{}')}
 }).listen(8787,process.env.BOGDA_LISTEN==='0.0.0.0'?'0.0.0.0':'127.0.0.1',()=>{
- console.log('BOGDA 32  '+origin+'/family')
+ console.log('BOGDA 33  '+origin+'/family')
  if(cmd==='local'&&origin==='http://localhost:8787'&&!get("SELECT 1 FROM people WHERE role='owner'")){
   tx(()=>{
    run("DELETE FROM codes WHERE role='owner'")

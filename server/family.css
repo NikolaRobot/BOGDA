@@ -36,3 +36,9 @@
 .pairCommand{padding:12px;background:#9355cf14;border-radius:12px;display:block;font-size:17px}
 #channelNotice:empty{display:none}
 @media(max-width:450px){#channels{padding:14px}#channelList article{padding:12px}.channelActions button{width:100%}}
+.availability label{grid-template-columns:minmax(60px,1fr) minmax(80px,1fr) minmax(65px,.8fr)}
+.availability input,.availability select,#effort label{min-width:0;width:100%}
+.offer{padding:12px;border-radius:14px;background:#efe7fa;color:#35224f}
+.timing,#hintOffer{display:block;padding:6px 0}
+#effort{margin:10px 0}#effort label{flex:1 1 122px}#effort input{max-width:100%}
+#sync{font-variant-numeric:tabular-nums}

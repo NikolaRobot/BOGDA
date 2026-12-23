@@ -92,7 +92,7 @@ function reviewRows(rows,mealCount){
  const detail=(menu?'С сегодняшнего дня · Блюд · '+mealCount+' · ':'')+'Новых записей · '+batchRows.length+' · Уже на доске · '+skipped.size
  const options=state.people.filter(p=>p.role!=='reader').map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')
  batchShow(caption,'<p>'+detail+'</p>'+(long?'<p>Слишком длинные строки пропущены · '+long+'</p>':'')+
- (batchRows.length?'<label>Кто отвечает<select id="assignee"><option value="">Все</option>'+options+'</select></label>'+
+ (batchRows.length?'<label>Кому предложить · 24 часа на ответ<select id="assignee"><option value="">Все</option>'+options+'</select></label>'+
  '<p>Уберите лишнее. Все участники увидят выбранные записи. За раз можно добавить до 50.</p>'+
  '<div class="batchList">'+batchRows.map((row,i)=>'<label><input type="checkbox" value="'+i+'" '+(i<50?'checked':'')+'><span>'+esc(row.title)+
  '<small>'+esc(row.day||Array.from(row.sources).join(' · '))+'</small></span></label>').join('')+'</div>'+

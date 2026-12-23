@@ -8,9 +8,9 @@ const format={type:'object',additionalProperties:false,required:['rows'],propert
  type:'object',additionalProperties:false,required:['title','day'],properties:{title:{type:'string',maxLength:160},day:{type:'string',maxLength:10}}
 }}}}
 export function validateDraft(result,kind){
- if(!Array.isArray(result?.rows)||result.rows.length>20)throw Error('Invalid draft')
+ if(!Array.isArray(result?.rows)||Object.keys(result).length!==1||result.rows.length>20)throw Error('Invalid draft')
  return result.rows.map(row=>{
-  if(typeof row?.title!=='string'||!row.title.trim()||row.title.length>160||/[\r\n|]/.test(row.title))throw Error('Invalid title')
+  if(typeof row?.title!=='string'||Object.keys(row).some(k=>!['day','title'].includes(k))||!row.title.trim()||row.title.length>160||/[\r\n|]/.test(row.title))throw Error('Invalid title')
   const day=kind==='buy'?'':row.day
   if(typeof day!=='string'||day&&(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day))throw Error('Invalid day')
   return {title:row.title.trim(),day}

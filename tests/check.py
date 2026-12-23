@@ -22,8 +22,9 @@ for f in (root/'server').glob('*js'):run('node','--check',str(f))
 run('node','tests/rotation.mjs')
 run('node','tests/bots.mjs')
 run('node','tests/support.mjs')
-for test in ['upgrade','account31','passwords','network','week','concierge','handoff','scenarios','studio','life','release','smoke','ical','guide','channels','deploy','personal','year']:
+run('node','tests/guardrails.mjs')
+for test in ['upgrade','account31','passwords','network','week','concierge','handoff','scenarios','studio','life','release','smoke','ical','guide','channels','deploy','personal','year','pilot']:
  run(sys.executable,'tests/'+test+'.py')
 run(sys.executable,'tests/migrate.py',str(previous))
 run(sys.executable,'tests/site.py')
-print('PASS: reproducible build, Node syntax and 23 suites')
+print('PASS: reproducible build, Node syntax and 25 suites')

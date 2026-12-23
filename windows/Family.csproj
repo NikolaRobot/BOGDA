@@ -6,9 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>BOGDA</AssemblyName>
-    <Version>31.0.0</Version>
+    <Version>33.0.0</Version>
     <Product>BOGDA</Product>
-    <InformationalVersion>31.0.0-rc.3</InformationalVersion>
+    <InformationalVersion>33.0.0-rc.1</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <ApplicationIcon>family.ico</ApplicationIcon>
