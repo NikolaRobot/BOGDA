@@ -4,17 +4,17 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - run: npm ci --prefix server --ignore-scripts --no-audit --no-fund
@@ -26,3 +26,20 @@ jobs:
           git show HEAD^:START.html > "$RUNNER_TEMP/previous.html"
           export BROWSER="$(python -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')"
           python tests/check.py "$RUNNER_TEMP/previous.html"
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Prepare Android tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
+      - run: python3 android24/build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BOGDA-33-unsigned
+          path: android24/out/BOGDA-33-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
