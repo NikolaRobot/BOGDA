@@ -43,3 +43,21 @@ jobs:
           path: android24/out/BOGDA-33-unsigned.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Isolated Android test build with disposable signing identity
+        run: |
+          set -eu
+          cd android24
+          sed -i 's/package="ru.bogdanov.bogda"/package="ru.bogdanov.bogda.preview"/; s/android:label="BOGDA"/android:label="BOGDA Preview"/' AndroidManifest.xml
+          python3 build.py
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          export TEST_PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/preview.p12" -alias preview -dname "CN=BOGDA Preview" -keyalg RSA -keysize 3072 -validity 365 -storepass:env TEST_PASS
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/preview.p12" --ks-pass env:TEST_PASS --out out/BOGDA-33-preview.apk out/BOGDA-33-unsigned.apk
+          "$tools/apksigner" verify --verbose out/BOGDA-33-preview.apk
+          rm "$RUNNER_TEMP/preview.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BOGDA-33-preview
+          path: android24/out/BOGDA-33-preview.apk
+          if-no-files-found: error
+          retention-days: 7
