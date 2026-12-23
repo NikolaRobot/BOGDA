@@ -72,6 +72,7 @@ with tempfile.TemporaryDirectory() as d,sync_playwright() as pw:
   api(guest,'state',401)
   api(guest,'passwordLogin',403,login=name,password=key)
   rc=api(owner,'recoveryCode',actor=uid)['code']
+  guest.reload();guest.wait_for_selector('#auth')
   guest.click('#forgot');guest.fill('#recover [name=code]',rc)
   guest.select_option('#recover select','password')
   pair(guest,'#recover','семья',key+'!!')
