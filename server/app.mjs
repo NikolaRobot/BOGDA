@@ -224,14 +224,23 @@ async function api(req,res,act,v){
    const norm=x=>x.trim().toLowerCase().replace(/\s+/g,' ')
    const key=x=>JSON.stringify([x.kind,x.day,norm(x.title)])
    const seen=new Set(all("SELECT kind,day,title FROM cards WHERE family=? AND done=0",f).map(key))
+   // Recover only links created by this actor for this exact batch, never by title alone.
+   const fingerprint=hash(JSON.stringify(v))
    let count=0;const links=[]
    for(const [rowIndex,row] of v.rows.entries()){
     check(row&&['buy','task'].includes(row.kind))
     const title=clean(row.title,160),day=clean(row.day||'',10,0)
     check(!day||row.kind==='task'&&validDay(day))
     const k=key({kind:row.kind,title,day})
-    if(seen.has(k))continue
+    const request='batch:'+fingerprint+':'+rowIndex
+    if(seen.has(k)){
+     const prior=get(`SELECT c.id FROM created_cards r JOIN cards c ON c.id=r.card
+      JOIN batches b ON b.card=c.id WHERE r.actor=? AND r.request=? AND c.family=? AND c.done=0`,me.id,request,f)
+     if(prior)links.push({id:prior.id,rowIndex})
+     continue
+    }
     const id=add(row.kind,title,day,who,'',row)
+    run('INSERT OR REPLACE INTO created_cards(actor,request,fingerprint,card) VALUES(?,?,?,?)',me.id,request,fingerprint,id)
     links.push({id,rowIndex})
     run('INSERT INTO batches VALUES(?,?)',batch,id)
     seen.add(k);count++
