@@ -185,12 +185,12 @@ async function api(req,res,act,v){
  }
  if(act==='withdraw'){
   return tx(()=>{
-   const rows=all('SELECT cards.id,rev FROM cards JOIN batches ON batches.card=cards.id WHERE batch=? AND family=? AND author=?',clean(v.batch,36),f,me.id)
-   check(rows.length,404)
-   const untouched=rows.filter(row=>row.rev===1)
-   for(const row of untouched)run('DELETE FROM cards WHERE id=?',row.id)
-   run('DELETE FROM batches WHERE batch=? AND card IN (SELECT id FROM cards WHERE family=? AND author=?)',v.batch,f,me.id)
-   return {removed:untouched.length,kept:rows.length-untouched.length}
+   const batch=clean(v.batch,36)
+   const removed=run('DELETE FROM cards WHERE family=? AND author=? AND rev=1 AND id IN (SELECT card FROM batches WHERE batch=?)',f,me.id,batch).changes
+   // Deleted cards cascade out of batches. Only retained cards still have a batch entry.
+   const kept=run('DELETE FROM batches WHERE batch=? AND card IN (SELECT id FROM cards WHERE family=? AND author=?)',batch,f,me.id).changes
+   check(removed+kept,404)
+   return {removed,kept}
   })
  }
  if(act==='invite'){check(owner,403);check(['member','reader'].includes(v.role));return {code:invite(f,v.role)}}

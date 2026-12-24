@@ -47,8 +47,18 @@ async function handoff(kind){
    dialog('Доска «Вместе»','<p>Добавлено · '+result.count+'<br>Пропущено совпадений · '+result.skipped+'</p><p>Статус доступен через «Ответы семьи». Завершение в дневнике подтверждается отдельно.</p>'+
     (result.batch?'<small>До закрытия окна можно убрать добавленные записи, которых ещё никто не касался.</small>':'')+btn('family','Открыть доску','pill'),
     result.batch?'Отменить добавление':null,async()=>{
+     const before=db
      const r=await boardRequest('withdraw',{actor,batch:result.batch})
-     if(db&&r.removed)await commit({...db,items:db.items.map(x=>links.get(x.id)&&links.get(x.id)===x.boardCard?{...x,boardCard:undefined,boardActor:undefined}:x)})
+     if(before&&db===before&&r.removed){
+      const removed=new Set(links.values())
+      if(r.removed<removed.size){
+       const board=await boardRequest('responses',{})
+       if(db!==before||board.id!==actor)fail('Профиль изменился. Проверьте ответы семьи.')
+       for(const card of board.cards)removed.delete(card.id)
+      }
+      await commit({...db,items:db.items.map(x=>x.boardActor===actor&&links.get(x.id)===x.boardCard&&removed.has(x.boardCard)
+       ?{...x,boardCard:undefined,boardActor:undefined}:x)})
+     }
      modal.close();toast('Удалено · '+r.removed+'   Сохранено с изменениями · '+r.kept)
     })
   })
